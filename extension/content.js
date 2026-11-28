@@ -2,13 +2,19 @@
 const appWindow = matchMedia(
   "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)"
 );
-let caught = false; // One hand-off per user action: a second link for the same click is dropped.
+let caught = false; // A link click after the page's own window.open in the same click is dropped.
 
 function handOff(link, noreferrer) {
   caught = true;
   setTimeout(() => (caught = false));
-  const features = noreferrer ? "noopener,noreferrer" : "noopener";
-  const fallBack = () => (link.newTab ? window.open(link.url, "_blank", features) : location.assign(link.url));
+  // The browser's own behaviour: a detached link keeps rel=noreferrer, and window listeners never see its click.
+  const fallBack = () => {
+    const a = document.createElement("a");
+    a.href = link.url;
+    if (noreferrer) a.rel = "noreferrer";
+    if (link.newTab) a.target = "_blank";
+    a.click();
+  };
   try {
     chrome.runtime.sendMessage(link, (r) => {
       if (chrome.runtime.lastError || !r || !r.ok) fallBack();
@@ -40,5 +46,5 @@ document.addEventListener("browbro:open", (e) => {
   const link = decideOpen(url, target, features, document.baseURI);
   if (!link) return;
   e.preventDefault();
-  if (!caught) handOff(link, /noreferrer/i.test(features));
+  handOff(link, /noreferrer/i.test(features));
 });
