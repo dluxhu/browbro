@@ -18,7 +18,8 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
 
 1. `dlux/next-link-override`
 2. `dlux/current-space-window`
-3. `dlux/fork-setup`
+3. `dlux/app-link-catcher`
+4. `dlux/fork-setup`
 
 ## dlux/next-link-override
 
@@ -39,15 +40,35 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
 - Kind: upstream candidate
 - What it does: keeps macOS from switching Spaces when BrowBro opens a link. Settings ›
   Behavior: "Open the link on a currently visible Space" (on by default, no permission)
-  opens a new browser window, or raises a visible one with Accessibility. "Only on the
-  current display" (off by default, asks for Accessibility) limits the search to the
-  display of the frontmost window.
+  uses a browser window on a visible Space, or opens a new window. "Only on the current
+  display" (off by default) limits the search to the display of the frontmost window and
+  opens a new window there. Only when the user turns it on, BrowBro asks each running
+  browser for Automation (a stopped browser is asked on its first link). A refused
+  browser keeps the plain behaviour. Scripted placement works with Chromium browsers and
+  Safari; Firefox opens a new window.
 - Fork PR: [#5](https://github.com/dluxhu/browbro/pull/5)
 - Upstream state: not offered
-- Files: `CHANGELOG.md`, `Sources/AXWindows.swift`, `Sources/BrowserLauncher.swift`,
-  `Sources/Preferences.swift`, `Sources/SettingsView.swift`, `Sources/SpaceWindows.swift`,
+- Files: `CHANGELOG.md`, `Resources/Info.plist`, `Sources/BrowserLauncher.swift`,
+  `Sources/BrowserScript.swift`, `Sources/Preferences.swift`, `Sources/SettingsView.swift`,
+  `Sources/SpaceWindows.swift`, `packaging/notarize/BrowBro.entitlements`,
   `scripts/check-space-windows.sh`, `scripts/check-space-windows/main.swift`
 - Check: `scripts/check-space-windows.sh`, then the check command above.
+
+## dlux/app-link-catcher
+
+- Base: `upstream-stable`
+- Kind: upstream candidate
+- What it does: links clicked in an installed web app (PWA) window of Chrome or Brave go to
+  BrowBro. A small browser extension (`extension/`, loaded unpacked) catches the link and
+  sends it to a native messaging host in BrowBro.app. BrowBro writes the host manifest for
+  Chrome, Brave, Edge and Vivaldi at each launch. Direct build only.
+- Fork PR: [#6](https://github.com/dluxhu/browbro/pull/6) (draft)
+- Upstream state: not offered
+- Files: `CHANGELOG.md`, `LinkHost/main.swift`, `Sources/AppDelegate.swift`,
+  `Sources/LinkHostInstaller.swift`, `extension/` (`README.md`, `background.js`,
+  `content.js`, `decide.js`, `decide.test.js`, `main.js`, `manifest.json`),
+  `packaging/notarize/notarize-release.sh`, `project.yml`
+- Check: `node extension/decide.test.js`, then the check command above.
 
 ## dlux/fork-setup
 

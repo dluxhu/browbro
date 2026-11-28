@@ -9,7 +9,8 @@ small set of patches on top of the newest upstream stable release. Upstream's ow
 | Patch | What it does | Fork PR |
 |---|---|---|
 | Next link only | A "Next link only" picker in the menu-bar dropdown. The next link opens in the chosen browser or Chrome profile; then routing returns to normal | [#3](https://github.com/dluxhu/browbro/pull/3) |
-| Visible Space | Keeps macOS from switching Spaces when a link opens: the link opens in a browser window on a visible Space | [#5](https://github.com/dluxhu/browbro/pull/5) |
+| Visible Space | Keeps macOS from switching Spaces when a link opens: the link opens in a browser window on a visible Space. "Only on the current display" asks each browser for Automation when it is turned on; it works with Chromium browsers and Safari (Firefox opens a new window) | [#5](https://github.com/dluxhu/browbro/pull/5) |
+| App links | Links clicked in a Chrome or Brave web app (PWA) window go to BrowBro, through a small browser extension and a native messaging host (draft) | [#6](https://github.com/dluxhu/browbro/pull/6) |
 | Fork docs | This front page and the patch list (fork-only) | [#4](https://github.com/dluxhu/browbro/pull/4) |
 
 The patch list, with the branch and base of each patch, is in
