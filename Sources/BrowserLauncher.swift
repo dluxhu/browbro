@@ -48,29 +48,28 @@ enum BrowserLauncher {
             flags.append(privateFlag)
         }
         guard Preferences.openInCurrentSpace else { return open(url, target: target, flags: flags) }
-        let trusted = AXWindows.isTrusted
-        let display = Preferences.currentDisplayOnly && trusted ? SpaceWindows.activeDisplayFrame() : nil
-        switch SpaceWindows.plan(bundleID: target.bundleID, display: display) {
-        case .asIs:
-            break
-        case .raise(let bounds):
-            if trusted, let app = AXWindows.raise(bounds: bounds, pids: SpaceWindows.pids(of: target.bundleID)) {
-                // The browser opens links in its last-active window: activate it first.
-                app.activate()
-                whenActive(app) { open(url, target: target, flags: flags) }
-                return
+        let displayOnly = Preferences.currentDisplayOnly
+        let plan = SpaceWindows.plan(bundleID: target.bundleID,
+                                     display: displayOnly ? SpaceWindows.activeDisplayFrame() : nil)
+        if plan == .asIs { return open(url, target: target, flags: flags) }
+        // Scripts cannot pick a Chrome profile or a private window: those use flags.
+        if flags.isEmpty, BrowserScript.family(of: target.bundleID) != nil,
+           let display = SpaceWindows.activeDisplayFrame() {
+            let match: CGRect? = if case .raise(let bounds) = plan { bounds } else { nil }
+            scriptQueue.async {
+                // Ask for Automation only while "Only on the current display" is on.
+                if BrowserScript.mayControl(target.bundleID, ask: displayOnly),
+                   BrowserScript.open(url, in: target.bundleID, match: match, display: display) { return }
+                openNewWindow(url, target: target, flags: flags)
             }
-            fallthrough
-        case .newWindow:
-            // Firefox's --private-window opens a window by itself.
-            let flag = newWindowFlag(for: target)
-            guard flag != nil || target.privateFlag == "--private-window" else { break }
-            let known = display == nil ? [] : AXWindows.windows(ofBundleID: target.bundleID)
-            open(url, target: target, flags: flags + [flag].compactMap { $0 })
-            if let display { AXWindows.moveNewWindow(of: target.bundleID, excluding: known, to: display) }
             return
         }
-        open(url, target: target, flags: flags)
+        openNewWindow(url, target: target, flags: flags)
+    }
+
+    /// Opens a new window where the browser takes a flag for it, else as usual.
+    private static func openNewWindow(_ url: URL, target: LaunchTarget, flags: [String]) {
+        open(url, target: target, flags: flags + [newWindowFlag(for: target)].compactMap { $0 })
     }
 
     private static func open(_ url: URL, target: LaunchTarget, flags: [String]) {
@@ -81,11 +80,9 @@ enum BrowserLauncher {
         }
     }
 
-    /// Runs `action` once the app is active, or after 1 s.
-    private static func whenActive(_ app: NSRunningApplication, attempt: Int = 0, _ action: @escaping () -> Void) {
-        if app.isActive || attempt >= 20 { return action() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { whenActive(app, attempt: attempt + 1, action) }
-    }
+    /// Apple Events wait for the browser and the consent prompt: keep them off
+    /// the main thread, one at a time (NSAppleScript is not thread-safe).
+    private static let scriptQueue = DispatchQueue(label: "browbro.browser-script", qos: .userInitiated)
 
     /// The launch argument that opens a new window. Every Private-Window-capable
     /// browser (the Chromium and Firefox families) takes `--new-window`.

@@ -19,7 +19,7 @@ struct SettingsView: View {
     @AppStorage(Preferences.privateWindowsEnabledKey) private var privateWindowsEnabled = false
     @AppStorage(Preferences.openInCurrentSpaceKey) private var openInCurrentSpace = true
     @AppStorage(Preferences.currentDisplayOnlyKey) private var currentDisplayOnly = false
-    @State private var accessibilityHint = false
+    @State private var automationHint = false
     @State private var launchAtLogin = false
 
     @State private var draggingID: String?
@@ -71,11 +71,6 @@ struct SettingsView: View {
         catalog.refresh()
         isDefault = DefaultBrowser.isBrowBro
         chromeAccess = ChromeAccess.canReadLocalState()
-        // Accessibility can be revoked in System Settings: turn the option off and say why.
-        if currentDisplayOnly && !AXWindows.isTrusted {
-            currentDisplayOnly = false
-            accessibilityHint = true
-        }
         launchAtLogin = LoginItem.isEnabled
         // Keep the "open plain clicks in" choice pointing at a real target:
         // seed it on first run, and heal it if the saved browser vanished.
@@ -277,24 +272,24 @@ struct SettingsView: View {
             BBDivider().padding(.leading, 12)
             SettingsRow(
                 label: "Only on the current display",
-                description: "Use the display of the frontmost window. Needs Accessibility.",
+                description: "Use the display of the frontmost window. Asks to control your browsers.",
                 trailing: {
                     BBSwitch(isOn: Binding(
                         get: { currentDisplayOnly },
                         set: { newValue in
-                            // Ask for Accessibility only when the user turns this on.
-                            currentDisplayOnly = newValue && AXWindows.requestTrust()
-                            accessibilityHint = newValue && !currentDisplayOnly
+                            currentDisplayOnly = newValue
+                            automationHint = false
+                            if newValue { askForAutomation() }
                         }))
                     .disabled(!openInCurrentSpace)
                 })
             .opacity(openInCurrentSpace ? 1 : 0.5)
-            if accessibilityHint {
+            if automationHint {
                 SettingsRow(
-                    label: "Allow BrowBro in Accessibility",
-                    description: "Then turn \u{201C}Only on the current display\u{201D} on again.",
+                    label: "Allow BrowBro to control your browsers",
+                    description: "In Automation, then turn \u{201C}Only on the current display\u{201D} on again.",
                     trailing: {
-                        Button("Open System Settings") { NSWorkspace.shared.open(AXWindows.settingsURL) }
+                        Button("Open System Settings") { NSWorkspace.shared.open(BrowserScript.settingsURL) }
                             .buttonStyle(BBButtonStyle(variant: .secondary, size: .sm))
                     })
             }
@@ -312,6 +307,23 @@ struct SettingsView: View {
                 })
         }
         .animation(BBMotion.easeOut(BBMotion.panel), value: requireModifier)
+    }
+
+    /// Asks for Automation for each shown, running, scriptable browser. If every
+    /// one is refused, turns "Only on the current display" off and shows the hint.
+    /// A browser that is not running is asked on its first link.
+    private func askForAutomation() {
+        let running = Set(catalog.visible.map(\.bundleID)).filter {
+            BrowserScript.family(of: $0) != nil && !SpaceWindows.pids(of: $0).isEmpty
+        }
+        guard !running.isEmpty else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let granted = running.map { BrowserScript.mayControl($0, ask: true) }.contains(true)
+            DispatchQueue.main.async {
+                currentDisplayOnly = granted
+                automationHint = !granted
+            }
+        }
     }
 
     /// Native popup to choose which browser a plain click opens in (modifier

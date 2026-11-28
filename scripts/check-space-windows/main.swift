@@ -1,4 +1,4 @@
-// Self-check for Sources/SpaceWindows.swift. Run: scripts/check-space-windows.sh
+// Self-check for Sources/SpaceWindows.swift and Sources/BrowserScript.swift. Run: scripts/check-space-windows.sh
 import AppKit
 
 func window(_ id: CGWindowID, pid: pid_t, layer: Int = 0, x: CGFloat = 0,
@@ -41,6 +41,23 @@ check("visible on display B only, this display", [onB, away], onScreen: [onB], d
 check("visible on both, front on B, this display", [onB, here], onScreen: [onB, here], display: displayA,
       expect: .raise(rect(here)))
 check("front visible on this display", [here, onB], onScreen: [here, onB], display: displayA, expect: .asIs)
+
+// AppleScript source.
+func expectSource(_ name: String, _ ok: Bool) {
+    print(ok ? "ok  " : "FAIL", name)
+    if !ok { failures += 1 }
+}
+let evil = URL(string: "https://example.com/a%22b")!
+// URL never holds a raw quote or backslash; check the literal stays one string.
+let quoted = BrowserScript.source(url: evil, bundleID: "com.brave.Browser",
+                                  family: .chromium, match: nil, display: displayA)
+expectSource("link is one string literal", quoted.contains("{URL:\"https://example.com/a%22b\"}"))
+let matched = BrowserScript.source(url: evil, bundleID: "com.apple.Safari", family: .safari,
+                                   match: rect(here), display: displayA)
+expectSource("match bounds as {left, top, right, bottom}", matched.contains("is {0, 0, 1200, 800}"))
+expectSource("new window fills the display", matched.contains("set bounds of w to {0, 0, 1920, 1080}"))
+expectSource("no match, no matching loop", !quoted.contains("repeat with w"))
+expectSource("Safari makes a document", matched.contains("make new document"))
 
 // Real window list: print, do not assert (the windows on this Mac vary).
 print("live active display frame =", SpaceWindows.activeDisplayFrame().map { "\($0)" } ?? "nil")

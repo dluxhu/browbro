@@ -122,7 +122,7 @@ enum Preferences {
     }
 
     /// Limit `openInCurrentSpace` to the display of the frontmost window.
-    /// Needs Accessibility. Off by default.
+    /// Asks for Automation when turned on. Off by default.
     static var currentDisplayOnly: Bool {
         UserDefaults.standard.bool(forKey: currentDisplayOnlyKey)
     }
