@@ -313,20 +313,24 @@ struct SettingsView: View {
     }
 
     /// Asks for Automation for each shown, running, scriptable browser. If every
-    /// one is refused, turns "Only on the current display" off and shows the hint.
+    /// one is refused and no shown scriptable browser is stopped, turns "Only on
+    /// the current display" off and shows the hint.
     /// A browser that is not running is asked on its first link.
     private func askForAutomation() {
-        let running = Set(catalog.visible.map(\.bundleID)).filter {
-            BrowserScript.family(of: $0) != nil && !SpaceWindows.pids(of: $0).isEmpty
-        }
+        let scriptable = Set(catalog.visible.map(\.bundleID)).filter { BrowserScript.family(of: $0) != nil }
+        let running = scriptable.filter { !SpaceWindows.pids(of: $0).isEmpty }
         guard !running.isEmpty else { return }
+        let anyStopped = running.count < scriptable.count
         let request = automationRequest
         DispatchQueue.global(qos: .userInitiated).async {
-            let granted = running.map { BrowserScript.mayControl($0, ask: true) }.contains(true)
+            // A consent prompt blocks; stop asking when the switch changed meanwhile.
+            let granted = running.map {
+                DispatchQueue.main.sync { request == automationRequest } && BrowserScript.mayControl($0, ask: true)
+            }.contains(true)
             DispatchQueue.main.async {
                 guard request == automationRequest else { return }
-                currentDisplayOnly = granted
-                automationHint = !granted
+                currentDisplayOnly = granted || anyStopped
+                automationHint = !(granted || anyStopped)
             }
         }
     }
