@@ -20,7 +20,7 @@ When BrowBro does not answer, the browser opens the link as it does without the 
 1. Install and start BrowBro (direct build, not the App Store build). At each
    launch it writes the native host manifest `so.aca.browbro.json` into the
    `NativeMessagingHosts` folder of each Chromium browser that has run once.
-   Start a new browser once, then restart BrowBro.
+   If a browser has never run, start it once, then restart BrowBro so it writes the manifest.
 2. Open `chrome://extensions` (Brave: `brave://extensions`), turn on Developer mode,
    click "Load unpacked" and select this folder.
 3. The extension ID must be `bgppbdpkeegpijkmddkaoekjmpppgdbj`. The `key` in

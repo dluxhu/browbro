@@ -2,12 +2,8 @@
 const appWindow = matchMedia(
   "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)"
 );
-let caught = false; // A link click after the page's own window.open in the same click is dropped.
-
 // `from` has the rel and referrerPolicy of the original link.
 function handOff(link, from) {
-  caught = true;
-  setTimeout(() => (caught = false));
   // The browser's own behaviour: a detached link keeps rel and referrer policy, and window listeners never see its click.
   const fallBack = () => {
     const a = document.createElement("a");
@@ -32,12 +28,19 @@ function onClick(e) {
   if (!appWindow.matches || e.defaultPrevented) return;
   const a = e.composedPath().find((n) => n instanceof HTMLAnchorElement || n instanceof SVGAElement);
   if (!a) return;
-  const href = a instanceof SVGAElement ? new URL(a.href.baseVal, document.baseURI).href : a.href;
+  let href = a.href;
+  if (a instanceof SVGAElement) {
+    try {
+      href = new URL(a.href.baseVal, document.baseURI).href;
+    } catch {
+      return; // Not a URL: the browser handles the click.
+    }
+  }
   const target = (a instanceof SVGAElement ? a.target.baseVal : a.target) || document.querySelector("base[target]")?.target || "";
   const link = decideClick(e, { href, target, download: a.getAttribute("download") }, location.href, window === window.top);
   if (!link) return;
   e.preventDefault();
-  if (!caught) handOff(link, { rel: a.getAttribute("rel") || "", referrerPolicy: a.getAttribute("referrerpolicy") || "" });
+  handOff(link, { rel: a.getAttribute("rel") || "", referrerPolicy: a.getAttribute("referrerpolicy") || "" });
 }
 
 addEventListener("click", onClick);
