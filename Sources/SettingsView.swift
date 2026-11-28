@@ -274,7 +274,7 @@ struct SettingsView: View {
             BBDivider().padding(.leading, 12)
             SettingsRow(
                 label: "Only on the current display",
-                description: "Use the display of the frontmost window. Asks to control your browsers.",
+                description: "Use the display of the frontmost window. Asks to control your browsers. Works with Chromium-based browsers (Chrome, Edge, Brave, \u{2026}) and Safari. Firefox opens a new window as before.",
                 trailing: {
                     BBSwitch(isOn: Binding(
                         get: { currentDisplayOnly },

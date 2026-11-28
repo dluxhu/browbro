@@ -16,8 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   link in a specific visible window.
 - **Only on the current display** (off by default; asks to control your browsers
   only when you turn it on). Limits the search to the display of the frontmost
-  window and opens a new window on that display. Chromium browsers and Safari;
-  Firefox has no window scripting and keeps the plain new window.
+  window and opens a new window on that display. Works with Chromium-based browsers
+  (Chrome, Edge, Brave, …) and Safari. Firefox opens a new window as before.
 
 ## [0.1.7] - 2026-08-27
 
