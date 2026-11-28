@@ -20,6 +20,8 @@ struct SettingsView: View {
     @AppStorage(Preferences.openInCurrentSpaceKey) private var openInCurrentSpace = true
     @AppStorage(Preferences.currentDisplayOnlyKey) private var currentDisplayOnly = false
     @State private var automationHint = false
+    /// Counts switch changes, so a late Automation answer cannot undo a newer one.
+    @State private var automationRequest = 0
     @State private var launchAtLogin = false
 
     @State private var draggingID: String?
@@ -279,6 +281,7 @@ struct SettingsView: View {
                         set: { newValue in
                             currentDisplayOnly = newValue
                             automationHint = false
+                            automationRequest += 1
                             if newValue { askForAutomation() }
                         }))
                     .disabled(!openInCurrentSpace)
@@ -317,9 +320,11 @@ struct SettingsView: View {
             BrowserScript.family(of: $0) != nil && !SpaceWindows.pids(of: $0).isEmpty
         }
         guard !running.isEmpty else { return }
+        let request = automationRequest
         DispatchQueue.global(qos: .userInitiated).async {
             let granted = running.map { BrowserScript.mayControl($0, ask: true) }.contains(true)
             DispatchQueue.main.async {
+                guard request == automationRequest else { return }
                 currentDisplayOnly = granted
                 automationHint = !granted
             }
