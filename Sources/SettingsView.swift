@@ -283,13 +283,22 @@ struct SettingsView: View {
     private var defaultTargetPicker: some View {
         Picker("", selection: $defaultTargetID) {
             ForEach(catalog.all) { target in
-                Text(target.name).tag(target.id)
+                Text(menuLabel(target)).tag(target.id)
             }
         }
         .labelsHidden()
         .pickerStyle(.menu)
         .tint(BB.accent)
         .fixedSize()
+    }
+
+    /// The menu shows names only. A non-Chrome profile adds its browser, so
+    /// "Work" in Chrome and "Work" in Brave stay apart.
+    private func menuLabel(_ target: LaunchTarget) -> String {
+        guard case .chromeProfile = target.kind, target.bundleID != ChromiumBrowser.chrome.bundleID,
+              let browser = ChromiumBrowser.all.first(where: { $0.bundleID == target.bundleID })
+        else { return target.name }
+        return "\(target.name) (\(browser.label))"
     }
 
     // MARK: Updates
