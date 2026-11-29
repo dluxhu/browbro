@@ -69,8 +69,8 @@ enum BrowserLauncher {
             case .asIs, .newWindow: nil
             }
             scriptQueue.async {
-                // Ask for Automation only while "Only on the current display" is on.
-                let allowed = BrowserScript.mayControl(target.bundleID, ask: displayOnly)
+                // macOS asks once per browser; after an answer it does not ask again.
+                let allowed = BrowserScript.mayControl(target.bundleID, ask: true)
                 let opened = allowed && BrowserScript.open(url, in: target.bundleID, match: match, display: display)
                 launchLog.log("\(target.id, privacy: .public): Automation \(allowed ? "allowed" : "not allowed", privacy: .public), script \(opened ? "opened the link" : "not used or failed", privacy: .public)")
                 if opened { return }

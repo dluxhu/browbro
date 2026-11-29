@@ -3,8 +3,8 @@ import CoreGraphics
 import CoreServices
 
 /// Opens a link in a chosen browser window through Apple Events (Automation).
-/// BrowBro asks for Automation only when the user turns on
-/// "Only on the current display"; otherwise it uses only what is already granted.
+/// BrowBro asks for Automation when the user turns on "Only on the current display",
+/// and at the first link that needs a window choice in a browser.
 enum BrowserScript {
     enum Family { case chromium, safari }
 
