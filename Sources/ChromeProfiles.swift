@@ -9,16 +9,48 @@ struct ChromeProfile: Identifiable, Hashable {
     var id: String { directory }
 }
 
-/// Reads Chrome's `Local State` JSON and returns its profiles.
+/// A Chromium browser that keeps its profiles in `Local State` and opens one
+/// with `--profile-directory`.
+struct ChromiumBrowser: Hashable {
+    let bundleID: String
+    let label: String         // short name for the UI: "Chrome"
+    let dataPath: String      // data folder, relative to ~/Library/Application Support
+
+    static let chrome = ChromiumBrowser(bundleID: "com.google.Chrome", label: "Chrome",
+                                        dataPath: "Google/Chrome")
+    static let brave = ChromiumBrowser(bundleID: "com.brave.Browser", label: "Brave",
+                                       dataPath: "BraveSoftware/Brave-Browser")
+    static let edge = ChromiumBrowser(bundleID: "com.microsoft.edgemac", label: "Edge",
+                                      dataPath: "Microsoft Edge")
+    static let vivaldi = ChromiumBrowser(bundleID: "com.vivaldi.Vivaldi", label: "Vivaldi",
+                                         dataPath: "Vivaldi")
+    static let all = [chrome, brave, edge, vivaldi]
+
+    var dataFolder: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support", isDirectory: true)
+            .appendingPathComponent(dataPath, isDirectory: true)
+    }
+
+    var localStateURL: URL { dataFolder.appendingPathComponent("Local State") }
+
+    /// The picker row's second line. Chrome shows the email only; other
+    /// browsers name themselves, so equal profile names stay apart.
+    func subtitle(for profile: ChromeProfile) -> String? {
+        self == .chrome ? profile.email
+            : ([label] + [profile.email].compactMap { $0 }).joined(separator: " · ")
+    }
+}
+
+/// Reads a Chromium browser's `Local State` JSON and returns its profiles.
 /// (Same structure verified against the real file; JSONSerialization keeps us
 /// resilient to Chrome's large, frequently-changing schema.)
 enum ChromeProfiles {
-    static var localStateURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Google/Chrome/Local State")
+    static func load(_ browser: ChromiumBrowser) -> [ChromeProfile] {
+        load(from: browser.localStateURL)
     }
 
-    static func load() -> [ChromeProfile] {
+    static func load(from localStateURL: URL) -> [ChromeProfile] {
         guard
             let data = try? Data(contentsOf: localStateURL),
             let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
