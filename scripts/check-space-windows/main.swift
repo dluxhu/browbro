@@ -64,6 +64,16 @@ check("prefer A: Chrome App shim (own PID) on A is skipped", [onB, window(9, pid
 check("prefer A, this display: as before", [onB, here], onScreen: [onB, here], display: displayA,
       prefer: displayA, expect: .raise(rect(here)))
 
+// The bounds the script matches.
+func expectMatch(_ name: String, _ plan: SpaceWindows.Plan, _ want: CGRect?) {
+    print(plan.match == want ? "ok  " : "FAIL", name)
+    if plan.match != want { failures += 1 }
+}
+expectMatch("match of raise", .raise(rect(here)), rect(here))
+expectMatch("match of raiseOrAsIs", .raiseOrAsIs(rect(onB)), rect(onB))
+expectMatch("no match for asIs", .asIs, nil)
+expectMatch("no match for newWindow", .newWindow, nil)
+
 // AppleScript source.
 func expectSource(_ name: String, _ ok: Bool) {
     print(ok ? "ok  " : "FAIL", name)

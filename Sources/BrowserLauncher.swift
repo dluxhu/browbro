@@ -57,28 +57,30 @@ enum BrowserLauncher {
         let plan = SpaceWindows.plan(bundleID: target.bundleID, display: displayOnly ? active : nil, prefer: active)
         launchLog.log("\(target.id, privacy: .public): plan \(String(describing: plan), privacy: .public), display only \(displayOnly, privacy: .public), active display \(active.map { "\($0)" } ?? "none", privacy: .public)")
         if plan == .asIs { return open(url, target: target, flags: flags) }
-        func fallback() {
-            launchLog.log("\(target.id, privacy: .public): fallback, \(flags.isEmpty ? "no flags" : "flags", privacy: .public)")
-            if case .raiseOrAsIs = plan { return open(url, target: target, flags: flags) }
-            openNewWindow(url, target: target, flags: flags)
+        func fallback(_ plan: SpaceWindows.Plan) {
+            launchLog.log("\(target.id, privacy: .public): fallback for \(String(describing: plan), privacy: .public), \(flags.isEmpty ? "no flags" : "flags", privacy: .public)")
+            switch plan {
+            case .raise, .newWindow: openNewWindow(url, target: target, flags: flags)
+            case .asIs, .raiseOrAsIs: open(url, target: target, flags: flags)
+            }
         }
         // Scripts cannot pick a Chrome profile or a private window: those use flags.
         if flags.isEmpty, BrowserScript.family(of: target.bundleID) != nil, let display = active {
-            let match: CGRect? = switch plan {
-            case .raise(let bounds), .raiseOrAsIs(let bounds): bounds
-            case .asIs, .newWindow: nil
-            }
             scriptQueue.async {
                 // macOS asks once per browser; after an answer it does not ask again.
                 let allowed = BrowserScript.mayControl(target.bundleID, ask: true)
-                let opened = allowed && BrowserScript.open(url, in: target.bundleID, match: match, display: display)
-                launchLog.log("\(target.id, privacy: .public): Automation \(allowed ? "allowed" : "not allowed", privacy: .public), script \(opened ? "opened the link" : "not used or failed", privacy: .public)")
-                if opened { return }
-                fallback()
+                // The user can switch Spaces while the prompt is open: plan again.
+                let now = allowed
+                    ? SpaceWindows.plan(bundleID: target.bundleID, display: displayOnly ? display : nil, prefer: display)
+                    : plan
+                let opened = allowed && now != .asIs
+                    && BrowserScript.open(url, in: target.bundleID, match: now.match, display: display)
+                launchLog.log("\(target.id, privacy: .public): Automation \(allowed ? "allowed" : "not allowed", privacy: .public), plan now \(String(describing: now), privacy: .public), script \(opened ? "opened the link" : "not used or failed", privacy: .public)")
+                if !opened { fallback(now) }
             }
             return
         }
-        fallback()
+        fallback(plan)
     }
 
     /// Opens a new window where the browser takes a flag for it, else as usual.

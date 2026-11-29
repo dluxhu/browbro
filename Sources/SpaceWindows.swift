@@ -14,6 +14,14 @@ enum SpaceWindows {
         case raiseOrAsIs(CGRect)
         /// Open a new window.
         case newWindow
+
+        /// The bounds of the window to raise, if any.
+        var match: CGRect? {
+            switch self {
+            case .raise(let bounds), .raiseOrAsIs(let bounds): bounds
+            case .asIs, .newWindow: nil
+            }
+        }
     }
 
     /// The plan for a browser. `display` limits the search to one display's
