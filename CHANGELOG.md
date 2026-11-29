@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Brave profiles.** BrowBro lists your Brave profiles in the picker, next to your Chrome
+  profiles, and opens a link in the profile you choose. Microsoft Edge and Vivaldi profiles
+  work the same way. Grant access to each browser's data folder once, in Settings.
+
 ## [0.1.7] - 2026-08-27
 
 ### Changed

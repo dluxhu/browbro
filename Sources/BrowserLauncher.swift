@@ -11,9 +11,9 @@ enum BrowserLauncher {
         }
     }
 
-    /// The Google Chrome app bundle, if installed.
-    static func chromeAppURL() -> URL? {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome")
+    /// The browser's app bundle, if installed.
+    static func appURL(of browser: ChromiumBrowser) -> URL? {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser.bundleID)
     }
 
     /// Open a URL by invoking the browser's *binary* directly with launch flags.
