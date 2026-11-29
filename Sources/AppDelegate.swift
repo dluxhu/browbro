@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Settings toggle and menu item drive on-demand checks). Referencing the
         // singleton is what constructs and starts the updater.
         _ = UpdaterController.shared
+        LinkHostInstaller.install()
 
         // Guided first run: transparent, reversible default-browser takeover.
         if !Preferences.hasCompletedOnboarding {

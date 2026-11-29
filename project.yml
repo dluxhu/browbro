@@ -45,12 +45,22 @@ targets:
         buildPhase: resources
     dependencies:
       - package: Sparkle
+      # Native messaging host for the browser extension in extension/.
+      - target: browbro-link-host
+        embed: true
+        copy:
+          destination: executables
     settings:
       base:
         GENERATE_INFOPLIST_FILE: "NO"
         INFOPLIST_FILE: Resources/Info.plist
         PRODUCT_NAME: BrowBro
         COMBINE_HIDPI_IMAGES: "YES"
+  browbro-link-host:
+    type: tool
+    platform: macOS
+    sources:
+      - LinkHost
 schemes:
   BrowBro:
     build:
