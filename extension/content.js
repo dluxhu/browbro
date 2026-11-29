@@ -42,7 +42,8 @@ function onClick(e) {
       return; // Not a URL: the browser handles the click.
     }
   }
-  const target = (a instanceof SVGAElement ? a.target.baseVal : a.target) || document.querySelector("base[target]")?.target || "";
+  // An absent target attribute falls back to <base target>; an empty one does not.
+  const target = a.hasAttribute("target") ? a.getAttribute("target") : document.querySelector("base[target]")?.target ?? "";
   const link = decideClick(e, { href, target, download: a.getAttribute("download") }, location.href, window === window.top);
   log("link click", href, "target:", target || "(none)", "caught:", !!link);
   if (!link) return;

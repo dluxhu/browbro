@@ -56,6 +56,8 @@ assert.equal(metaRefreshURL('<meta http-equiv="refresh" content="0; url=https://
 assert.equal(metaRefreshURL("<META HTTP-EQUIV='Refresh' CONTENT='0;URL=\"https://news.example.org/x\"'>"), "https://news.example.org/x");
 assert.equal(metaRefreshURL('<html><head><meta charset="utf-8"><meta http-equiv=refresh content="0; url=https://a.example.org/&#x3D;&#61;"></head></html>'), "https://a.example.org/==");
 assert.equal(metaRefreshURL('<meta http-equiv="refresh" content="5">'), null, "reload, no URL");
+assert.equal(metaRefreshURL('<meta http-equiv="refresh" content="0; url=https://a.example.org/it&#39;s">'), "https://a.example.org/it's");
+assert.equal(metaRefreshURL("<meta http-equiv=\"refresh\" content=\"0; url='https://a.example.org/q'\">"), "https://a.example.org/q");
 assert.equal(metaRefreshURL("<p>hello</p>"), null);
 
 console.log("decide.js: all checks passed");

@@ -46,8 +46,9 @@ function metaRefreshURL(html) {
   const meta = /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?refresh\b[^>]*>/i.exec(html);
   const content = meta && /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(meta[0]);
   const value = content ? decodeEntities(content[1] ?? content[2] ?? content[3]) : "";
-  const m = /^\s*\d*(?:\.\d*)?\s*[;,]\s*url\s*=\s*['"]?([^'"]+)/i.exec(value);
-  return m ? m[1].trim() : null;
+  const m = /^\s*\d*(?:\.\d*)?\s*[;,]\s*url\s*=\s*(?:'([^']*)'|"([^"]*)"|(.+))/i.exec(value);
+  const url = m && (m[1] ?? m[2] ?? m[3]).trim();
+  return url || null;
 }
 
 function decodeEntities(text) {
