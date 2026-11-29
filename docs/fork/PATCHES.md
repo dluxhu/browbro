@@ -19,7 +19,9 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
 1. `dlux/next-link-override`
 2. `dlux/current-space-window`
 3. `dlux/app-link-catcher`
-4. `dlux/fork-setup`
+4. `dlux/brave-profiles`
+5. `dlux/menu-text-contrast`
+6. `dlux/fork-setup`
 
 ## dlux/next-link-override
 
@@ -27,12 +29,14 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
 - Kind: upstream candidate
 - What it does: adds a "Next link only" picker to the menu-bar dropdown. The chosen browser
   or Chrome profile opens the next link, ahead of modifier mode and the picker. Then the
-  choice clears. It is held in memory only.
+  choice clears. It is held in memory only. When two targets have the same name, the menu
+  adds the browser app name, for example "Work (Brave Browser)".
 - Fork PR: [#3](https://github.com/dluxhu/browbro/pull/3)
 - Upstream state: not offered
-- Files: `CHANGELOG.md`, `Sources/MenuDropdownView.swift`, `Sources/PickerPanel.swift`,
-  `Sources/TargetCatalog.swift`
-- Check: the check command above.
+- Files: `CHANGELOG.md`, `Sources/LaunchTarget.swift`, `Sources/MenuDropdownView.swift`,
+  `Sources/PickerPanel.swift`, `Sources/TargetCatalog.swift`, `scripts/check-menu-names.sh`,
+  `scripts/check-menu-names/main.swift`
+- Check: `scripts/check-menu-names.sh`, then the check command above.
 
 ## dlux/current-space-window
 
@@ -69,6 +73,32 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
   `content.js`, `decide.js`, `decide.test.js`, `main.js`, `manifest.json`),
   `packaging/notarize/notarize-release.sh`, `project.yml`
 - Check: `node extension/decide.test.js`, then the check command above.
+
+## dlux/brave-profiles
+
+- Base: `upstream-stable`
+- Kind: upstream candidate
+- What it does: lists Brave profiles in the picker and opens a link in the chosen profile,
+  the same as Chrome profiles. One code path serves each Chromium browser: Chrome, Brave,
+  Edge and Vivaldi. Settings has one profile access group for each installed one. Chrome
+  profile ids do not change.
+- Fork PR: [#7](https://github.com/dluxhu/browbro/pull/7)
+- Upstream state: not offered
+- Files: `CHANGELOG.md`, `Sources/BrowserLauncher.swift`, `Sources/ChromeAccess.swift`,
+  `Sources/ChromeProfiles.swift`, `Sources/SettingsView.swift`, `Sources/TargetDiscovery.swift`,
+  `scripts/check-chromium-profiles.sh`, `scripts/check-chromium-profiles/main.swift`
+- Check: `scripts/check-chromium-profiles.sh`, then the check command above.
+
+## dlux/menu-text-contrast
+
+- Base: `upstream-stable`
+- Kind: upstream candidate
+- What it does: section headings, link details and shortcut hints in the menu-bar dropdown
+  use the system label styles, so they stay readable on a dark desktop.
+- Fork PR: [#8](https://github.com/dluxhu/browbro/pull/8)
+- Upstream state: not offered
+- Files: `CHANGELOG.md`, `Sources/Controls.swift`, `Sources/MenuDropdownView.swift`
+- Check: the check command above.
 
 ## dlux/fork-setup
 
