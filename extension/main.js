@@ -21,8 +21,9 @@
     };
     const go = (url) => {
       url = String(url);
-      if (real) real.location.href = url;
-      else if (!ask(url, target, "")) open.call(window, url, target);
+      const taken = ask(url, target, "");
+      if (real) taken ? real.close() : (real.location.href = url); // A taken link leaves the real tab empty.
+      else if (!taken) open.call(window, url, target);
     };
     const flush = () => {
       if (real) return real.closed || real.document.close();
