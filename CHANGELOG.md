@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Readable menu labels.** Section headings, link details and shortcut hints in the
+  menu-bar dropdown no longer disappear on a dark desktop. They use the system's label
+  colors, which keep contrast on the menu's glass.
+
 ## [0.1.7] - 2026-08-27
 
 ### Changed
