@@ -47,7 +47,13 @@ check("front visible on this display", [here, onB], onScreen: [here, onB], displ
 check("prefer A: front on B, one on A", [onB, here], onScreen: [onB, here], prefer: displayA,
       expect: .raiseOrAsIs(rect(here)))
 check("prefer A: front on B, none on A", [onB, away], onScreen: [onB], prefer: displayA, expect: .asIs)
-check("prefer A: front on A", [here, onB], onScreen: [here, onB], prefer: displayA, expect: .asIs)
+// The browser may open links in another window (another profile, a web app): name the one on A.
+check("prefer A: front on A", [here, onB], onScreen: [here, onB], prefer: displayA,
+      expect: .raiseOrAsIs(rect(here)))
+check("prefer A: front on A, twin bounds on a hidden Space", [here, away], onScreen: [here], prefer: displayA,
+      expect: .asIs)
+check("prefer A, this display: front on A", [here, onB], onScreen: [here, onB], display: displayA,
+      prefer: displayA, expect: .raiseOrAsIs(rect(here)))
 let hereBack = window(8, pid: 10, x: 100)
 check("prefer A: two on A, frontmost wins", [onB, here, hereBack], onScreen: [onB, here, hereBack],
       prefer: displayA, expect: .raiseOrAsIs(rect(here)))

@@ -10,7 +10,7 @@ enum SpaceWindows {
         /// Bring the visible browser window with these bounds to the front, then open.
         case raise(CGRect)
         /// Like `raise`, for a window on the active display. If that fails, open as
-        /// usual: the last-used window is visible on another display.
+        /// usual: the last-used window is visible.
         case raiseOrAsIs(CGRect)
         /// Open a new window.
         case newWindow
@@ -40,7 +40,13 @@ enum SpaceWindows {
         if windows.isEmpty { return display == nil ? .asIs : .newWindow }
         let preferred = prefer.flatMap { frame in visible.first { bounds($0).map { contains(frame, $0) } ?? false } }
         guard let best = preferred ?? visible.first, let rect = bounds(best) else { return .newWindow }
-        if id(best) == id(windows[0]) { return .asIs }
+        if id(best) == id(windows[0]) {
+            // The browser can open the link in another window (another profile, a
+            // web app was active), so name this one. A twin with the same bounds on
+            // another Space makes the script open a new window: then open as usual.
+            let twin = windows.contains { id($0) != id(best) && bounds($0) == rect }
+            return preferred == nil || twin ? .asIs : .raiseOrAsIs(rect)
+        }
         return id(visible[0]) == id(windows[0]) ? .raiseOrAsIs(rect) : .raise(rect)
     }
 
