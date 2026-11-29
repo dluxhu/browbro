@@ -42,6 +42,24 @@ check("visible on both, front on B, this display", [onB, here], onScreen: [onB, 
       expect: .raise(rect(here)))
 check("front visible on this display", [here, onB], onScreen: [here, onB], display: displayA, expect: .asIs)
 
+// Preferred browser: frontmost window on the visible Space of display A.
+func checkFront(_ name: String, _ onScreen: [[String: Any]], expect: String?) {
+    let got = SpaceWindows.frontmost(onScreen: onScreen, pids: ["brave": [10, 11], "safari": [20]],
+                                     display: displayA)
+    print(got == expect ? "ok  " : "FAIL", name, got == expect ? "" : "(got \(got ?? "nil"))")
+    if got != expect { failures += 1 }
+}
+let safariHere = window(21, pid: 20)
+checkFront("no browser window", [window(9, pid: 99)], expect: nil)
+checkFront("browser visible on display B only", [onB], expect: nil)
+checkFront("Brave in front of Safari", [here, safariHere], expect: "brave")
+checkFront("Safari in front of Brave", [safariHere, here], expect: "safari")
+checkFront("Brave on B is in front, Safari on A", [onB, safariHere], expect: "safari")
+checkFront("other app's window in front is skipped", [window(5, pid: 99), safariHere], expect: "safari")
+checkFront("Chrome App shim (own PID) is skipped", [window(8, pid: 30), safariHere], expect: "safari")
+checkFront("helper strip is skipped", [strip, safariHere], expect: "safari")
+checkFront("second instance counts", [window(12, pid: 11), safariHere], expect: "brave")
+
 // AppleScript source.
 func expectSource(_ name: String, _ ok: Bool) {
     print(ok ? "ok  " : "FAIL", name)

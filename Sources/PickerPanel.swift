@@ -38,12 +38,14 @@ final class PickerController {
             return
         }
 
-        // Modifier mode: a plain click opens the chosen default directly; the
+        // Modifier mode: a plain click opens the visible browser (see
+        // visibleBrowserIndex), else the chosen default directly; the
         // picker only appears while the trigger key is held (read now, moments
         // after the click). A hidden target can still be the default, so resolve
         // against the full catalog before falling back to the top of the list.
         if Preferences.requireModifierForPicker && !Preferences.triggerModifier.isHeld {
-            let target = catalog.all.first { $0.id == Preferences.defaultTargetID } ?? targets[0]
+            let target = visibleBrowserIndex(in: targets).map { targets[$0] }
+                ?? catalog.all.first { $0.id == Preferences.defaultTargetID } ?? targets[0]
             pickerLog.info("modifier mode, key not held; opening \(target.name, privacy: .public)")
             launch(target, url: url)
             return
@@ -57,11 +59,14 @@ final class PickerController {
 
         pickerLog.info("present \(targets.count, privacy: .public) targets: \(targets.map(\.name).joined(separator: ", "), privacy: .public)")
 
-        // Pre-highlight the last used target when the preference is on.
+        // Pre-highlight the browser that is visible on the current display, else
+        // the last used target when the preference is on, else the top of the list.
         var initialSelection = 0
-        if Preferences.rememberLast,
-           let last = Preferences.lastUsedTargetID,
-           let index = targets.firstIndex(where: { $0.id == last }) {
+        if let index = visibleBrowserIndex(in: targets) {
+            initialSelection = index
+        } else if Preferences.rememberLast,
+                  let last = Preferences.lastUsedTargetID,
+                  let index = targets.firstIndex(where: { $0.id == last }) {
             initialSelection = index
         }
 
@@ -110,6 +115,18 @@ final class PickerController {
         ) { [weak self] _ in
             Task { @MainActor in self?.dismiss() }
         }
+    }
+
+    /// The first normal (not private) target of the browser that has the frontmost
+    /// window on the current Space of the active display. Only while
+    /// "Open the link on a currently visible Space" is on.
+    private func visibleBrowserIndex(in targets: [LaunchTarget]) -> Int? {
+        guard Preferences.openInCurrentSpace,
+              let display = SpaceWindows.activeDisplayFrame(),
+              let bundleID = SpaceWindows.frontmost(of: targets.filter { !$0.isPrivate }.map(\.bundleID),
+                                                    display: display)
+        else { return nil }
+        return targets.firstIndex { $0.bundleID == bundleID && !$0.isPrivate }
     }
 
     private func launch(_ target: LaunchTarget, url: URL) {
