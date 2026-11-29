@@ -9,16 +9,20 @@ enum SpaceWindows {
         case asIs
         /// Bring the visible browser window with these bounds to the front, then open.
         case raise(CGRect)
+        /// Like `raise`, for a window on the active display. If that fails, open as
+        /// usual: the last-used window is visible on another display.
+        case raiseOrAsIs(CGRect)
         /// Open a new window.
         case newWindow
     }
 
     /// The plan for a browser. `display` limits the search to one display's
     /// visible frame (top-left global coordinates); nil means every display.
-    static func plan(bundleID: String, display: CGRect?) -> Plan {
+    /// `prefer` is the active display: its frontmost browser window wins.
+    static func plan(bundleID: String, display: CGRect?, prefer: CGRect?) -> Plan {
         plan(all: windowList([.optionAll, .excludeDesktopElements]),
              onScreen: windowList([.optionOnScreenOnly, .excludeDesktopElements]),
-             pids: pids(of: bundleID), display: display)
+             pids: pids(of: bundleID), display: display, prefer: prefer)
     }
 
     /// `all` is in the window server's front-to-back order; `onScreen` holds the
@@ -26,17 +30,23 @@ enum SpaceWindows {
     /// shortcut: assumes the browser's first window in that order is the one it
     /// opens links in; verify with the multi-display test checklist.
     static func plan(all: [[String: Any]], onScreen: [[String: Any]],
-                     pids: Set<pid_t>, display: CGRect?) -> Plan {
+                     pids: Set<pid_t>, display: CGRect?, prefer: CGRect? = nil) -> Plan {
         let windows = all.filter { isBrowserWindow($0, pids: pids) }
         let visibleIDs = Set(onScreen.compactMap(id))
         let visible = windows.filter { window in
             guard let wid = id(window), visibleIDs.contains(wid), let rect = bounds(window) else { return false }
-            return display.map { $0.contains(CGPoint(x: rect.midX, y: rect.midY)) } ?? true
+            return display.map { contains($0, rect) } ?? true
         }
         if windows.isEmpty { return display == nil ? .asIs : .newWindow }
-        if let first = visible.first, id(first) == id(windows[0]) { return .asIs }
-        if let first = visible.first, let rect = bounds(first) { return .raise(rect) }
-        return .newWindow
+        let preferred = prefer.flatMap { frame in visible.first { bounds($0).map { contains(frame, $0) } ?? false } }
+        guard let best = preferred ?? visible.first, let rect = bounds(best) else { return .newWindow }
+        if id(best) == id(windows[0]) { return .asIs }
+        return id(visible[0]) == id(windows[0]) ? .raiseOrAsIs(rect) : .raise(rect)
+    }
+
+    /// True when the center of `rect` is in `frame`.
+    private static func contains(_ frame: CGRect, _ rect: CGRect) -> Bool {
+        frame.contains(CGPoint(x: rect.midX, y: rect.midY))
     }
 
     /// Layer 0 drops picture-in-picture and other floating panels. The size floor

@@ -11,8 +11,9 @@ func window(_ id: CGWindowID, pid: pid_t, layer: Int = 0, x: CGFloat = 0,
 
 var failures = 0
 func check(_ name: String, _ all: [[String: Any]], onScreen: [[String: Any]],
-           pids: Set<pid_t> = [10], display: CGRect? = nil, expect: SpaceWindows.Plan) {
-    let got = SpaceWindows.plan(all: all, onScreen: onScreen, pids: pids, display: display)
+           pids: Set<pid_t> = [10], display: CGRect? = nil, prefer: CGRect? = nil,
+           expect: SpaceWindows.Plan) {
+    let got = SpaceWindows.plan(all: all, onScreen: onScreen, pids: pids, display: display, prefer: prefer)
     print(got == expect ? "ok  " : "FAIL", name, got == expect ? "" : "(got \(got))")
     if got != expect { failures += 1 }
 }
@@ -42,6 +43,21 @@ check("visible on both, front on B, this display", [onB, here], onScreen: [onB, 
       expect: .raise(rect(here)))
 check("front visible on this display", [here, onB], onScreen: [here, onB], display: displayA, expect: .asIs)
 
+// Any display, but prefer a window on the active display (A).
+check("prefer A: front on B, one on A", [onB, here], onScreen: [onB, here], prefer: displayA,
+      expect: .raiseOrAsIs(rect(here)))
+check("prefer A: front on B, none on A", [onB, away], onScreen: [onB], prefer: displayA, expect: .asIs)
+check("prefer A: front on A", [here, onB], onScreen: [here, onB], prefer: displayA, expect: .asIs)
+let hereBack = window(8, pid: 10, x: 100)
+check("prefer A: two on A, frontmost wins", [onB, here, hereBack], onScreen: [onB, here, hereBack],
+      prefer: displayA, expect: .raiseOrAsIs(rect(here)))
+check("prefer A: front hidden, B before A", [away, onB, here], onScreen: [onB, here], prefer: displayA,
+      expect: .raise(rect(here)))
+check("prefer A: Chrome App shim (own PID) on A is skipped", [onB, window(9, pid: 30)],
+      onScreen: [onB, window(9, pid: 30)], prefer: displayA, expect: .asIs)
+check("prefer A, this display: as before", [onB, here], onScreen: [onB, here], display: displayA,
+      prefer: displayA, expect: .raise(rect(here)))
+
 // AppleScript source.
 func expectSource(_ name: String, _ ok: Bool) {
     print(ok ? "ok  " : "FAIL", name)
@@ -62,6 +78,7 @@ expectSource("Safari makes a document", matched.contains("make new document"))
 // Real window list: print, do not assert (the windows on this Mac vary).
 print("live active display frame =", SpaceWindows.activeDisplayFrame().map { "\($0)" } ?? "nil")
 for id in ["com.google.Chrome", "com.brave.Browser", "com.apple.Safari", "org.mozilla.firefox"] {
-    print("live", id, "plan =", SpaceWindows.plan(bundleID: id, display: nil))
+    print("live", id, "plan =", SpaceWindows.plan(bundleID: id, display: nil,
+                                                  prefer: SpaceWindows.activeDisplayFrame()))
 }
 exit(failures == 0 ? 0 : 1)

@@ -49,22 +49,28 @@ enum BrowserLauncher {
         }
         guard Preferences.openInCurrentSpace else { return open(url, target: target, flags: flags) }
         let displayOnly = Preferences.currentDisplayOnly
-        let plan = SpaceWindows.plan(bundleID: target.bundleID,
-                                     display: displayOnly ? SpaceWindows.activeDisplayFrame() : nil)
+        let active = SpaceWindows.activeDisplayFrame()
+        let plan = SpaceWindows.plan(bundleID: target.bundleID, display: displayOnly ? active : nil, prefer: active)
         if plan == .asIs { return open(url, target: target, flags: flags) }
+        func fallback() {
+            if case .raiseOrAsIs = plan { return open(url, target: target, flags: flags) }
+            openNewWindow(url, target: target, flags: flags)
+        }
         // Scripts cannot pick a Chrome profile or a private window: those use flags.
-        if flags.isEmpty, BrowserScript.family(of: target.bundleID) != nil,
-           let display = SpaceWindows.activeDisplayFrame() {
-            let match: CGRect? = if case .raise(let bounds) = plan { bounds } else { nil }
+        if flags.isEmpty, BrowserScript.family(of: target.bundleID) != nil, let display = active {
+            let match: CGRect? = switch plan {
+            case .raise(let bounds), .raiseOrAsIs(let bounds): bounds
+            case .asIs, .newWindow: nil
+            }
             scriptQueue.async {
                 // Ask for Automation only while "Only on the current display" is on.
                 if BrowserScript.mayControl(target.bundleID, ask: displayOnly),
                    BrowserScript.open(url, in: target.bundleID, match: match, display: display) { return }
-                openNewWindow(url, target: target, flags: flags)
+                fallback()
             }
             return
         }
-        openNewWindow(url, target: target, flags: flags)
+        fallback()
     }
 
     /// Opens a new window where the browser takes a flag for it, else as usual.
