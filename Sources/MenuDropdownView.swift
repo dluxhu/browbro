@@ -40,12 +40,16 @@ struct MenuDropdownView: View {
 
             // 3 — one-shot route for the next link only
             HStack {
-                SectionLabel(text: "Next link only")
+                // SectionLabel's tertiary color can vanish on the menu's glass. A system style keeps its contrast.
+                Text("Next link only".uppercased())
+                    .font(BBFont.label)
+                    .tracking(BBFont.labelTracking)
+                    .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Picker("Next link only", selection: $catalog.nextLinkTargetID) {
                     Text("Usual routing").tag(String?.none)
                     ForEach(catalog.visible) { target in
-                        Text(target.name).tag(Optional(target.id))
+                        Text(target.menuName(among: catalog.visible)).tag(Optional(target.id))
                     }
                 }
                 .labelsHidden()

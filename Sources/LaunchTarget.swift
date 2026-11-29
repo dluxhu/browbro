@@ -19,3 +19,12 @@ struct LaunchTarget: Identifiable, Hashable {
 
     var isPrivate: Bool { privateFlag != nil }
 }
+
+extension LaunchTarget {
+    /// The name for a menu that shows names only. When another target has the
+    /// same name, the browser app name follows: "Work (Brave Browser)".
+    func menuName(among targets: [LaunchTarget]) -> String {
+        guard targets.contains(where: { $0.id != id && $0.name == name }) else { return name }
+        return "\(name) (\(appURL.deletingPathExtension().lastPathComponent))"
+    }
+}
