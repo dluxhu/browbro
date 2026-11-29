@@ -28,4 +28,11 @@ check("Chrome Work names its browser", chromeWork.menuName(among: both), "Work (
 check("Brave Work names its browser", braveWork.menuName(among: both), "Work (Brave Browser)")
 check("other profile keeps its name", chromeHome.menuName(among: both), "Home")
 
+// Two Chrome profiles named "Work": the profile folder tells them apart.
+let chromeWork2 = target("chrome:Profile 2", "Work", "Google Chrome", .chromeProfile(directory: "Profile 2"))
+let twins = both + [chromeWork2]
+check("Chrome Work twin 1", chromeWork.menuName(among: twins), "Work (Google Chrome, Default)")
+check("Chrome Work twin 2", chromeWork2.menuName(among: twins), "Work (Google Chrome, Profile 2)")
+check("Brave Work with Chrome twins", braveWork.menuName(among: twins), "Work (Brave Browser)")
+
 exit(failures == 0 ? 0 : 1)
