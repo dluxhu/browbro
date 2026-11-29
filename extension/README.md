@@ -31,7 +31,8 @@ When BrowBro does not answer, the browser opens the link as it does without the 
 
 ## Diagnostics
 
-An unpacked install logs with the prefix `[browbro]` (a store install does not log).
+Off by default. Set `DEBUG = true` in `debug.js` and reload the extension: it then logs with the
+prefix `[browbro]`, marks pages and shows a toolbar badge.
 
 - After a change to these files: click Reload on the extension card, then close and reopen
   the app window. A browser restart alone can keep the old service worker.

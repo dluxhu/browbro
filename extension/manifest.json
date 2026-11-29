@@ -19,7 +19,7 @@
     },
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["decide.js", "content.js"],
+      "js": ["debug.js", "decide.js", "content.js"],
       "run_at": "document_start",
       "all_frames": true,
       "match_origin_as_fallback": true

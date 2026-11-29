@@ -2,9 +2,9 @@
 const appWindow = matchMedia(
   "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)"
 );
-// Diagnostics only in an unpacked (development) install: a store install has an update_url.
+// Diagnostics: DEBUG in debug.js.
 const manifest = chrome.runtime.getManifest();
-const debug = !("update_url" in manifest);
+const debug = DEBUG;
 const log = debug ? (...a) => console.log("[browbro]", ...a) : () => {};
 const version = manifest.version_name ?? manifest.version;
 log("content script", version, "loaded", window === window.top ? "top frame" : "subframe", location.origin + location.pathname, "app window:", appWindow.matches);

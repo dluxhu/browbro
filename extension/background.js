@@ -1,8 +1,8 @@
 // Passes a caught link to BrowBro's native messaging host.
 // The host checks the URL again: it accepts only http and https.
 const HOST = "so.aca.browbro";
-// Logs only in an unpacked (development) install: a store install has an update_url.
-const log = "update_url" in chrome.runtime.getManifest() ? () => {} : (...a) => console.log("[browbro]", ...a);
+importScripts("debug.js"); // DEBUG
+const log = DEBUG ? (...a) => console.log("[browbro]", ...a) : () => {};
 let handedOff = 0;
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -22,8 +22,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     const ok = !error && r?.ok === true;
     log("host reply:", ok ? "ok" : "failed", error ?? "");
     // The toolbar badge counts hand-offs; "!" means the last one failed.
-    chrome.action.setBadgeBackgroundColor({ color: ok ? "#2b6cb0" : "#c53030" });
-    chrome.action.setBadgeText({ text: ok ? String(++handedOff) : "!" });
+    if (DEBUG) {
+      chrome.action.setBadgeBackgroundColor({ color: ok ? "#2b6cb0" : "#c53030" });
+      chrome.action.setBadgeText({ text: ok ? String(++handedOff) : "!" });
+    }
     // No user gesture is needed here, so a late failure still opens the tab.
     if (!ok && msg.newTab) chrome.tabs.create({ url: msg.url });
     reply({ ok });
