@@ -1,4 +1,8 @@
 import AppKit
+import os
+
+// Default level, so `log show` keeps the lines (it drops .info).
+private let launchLog = Logger(subsystem: "so.aca.browbro", category: "launch")
 
 /// Opens URLs in browsers — including a specific Chrome profile.
 enum BrowserLauncher {
@@ -51,8 +55,10 @@ enum BrowserLauncher {
         let displayOnly = Preferences.currentDisplayOnly
         let active = SpaceWindows.activeDisplayFrame()
         let plan = SpaceWindows.plan(bundleID: target.bundleID, display: displayOnly ? active : nil, prefer: active)
+        launchLog.log("\(target.id, privacy: .public): plan \(String(describing: plan), privacy: .public), display only \(displayOnly, privacy: .public), active display \(active.map { "\($0)" } ?? "none", privacy: .public)")
         if plan == .asIs { return open(url, target: target, flags: flags) }
         func fallback() {
+            launchLog.log("\(target.id, privacy: .public): fallback, \(flags.isEmpty ? "no flags" : "flags", privacy: .public)")
             if case .raiseOrAsIs = plan { return open(url, target: target, flags: flags) }
             openNewWindow(url, target: target, flags: flags)
         }
@@ -64,8 +70,10 @@ enum BrowserLauncher {
             }
             scriptQueue.async {
                 // Ask for Automation only while "Only on the current display" is on.
-                if BrowserScript.mayControl(target.bundleID, ask: displayOnly),
-                   BrowserScript.open(url, in: target.bundleID, match: match, display: display) { return }
+                let allowed = BrowserScript.mayControl(target.bundleID, ask: displayOnly)
+                let opened = allowed && BrowserScript.open(url, in: target.bundleID, match: match, display: display)
+                launchLog.log("\(target.id, privacy: .public): Automation \(allowed ? "allowed" : "not allowed", privacy: .public), script \(opened ? "opened the link" : "not used or failed", privacy: .public)")
+                if opened { return }
                 fallback()
             }
             return
