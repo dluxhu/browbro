@@ -1,6 +1,6 @@
 // Self-check for decide.js. Run: node extension/decide.test.js
 const assert = require("node:assert/strict");
-const { decideClick, decideOpen } = require("./decide.js");
+const { decideClick, decideOpen, opensBlankTab, metaRefreshURL } = require("./decide.js");
 
 const base = "https://mail.example.com/inbox";
 const click = (over = {}) => ({ button: 0, altKey: false, metaKey: false, ctrlKey: false, shiftKey: false, ...over });
@@ -42,5 +42,20 @@ assert.equal(decideOpen("https://news.example.org/x", "_self", "", base), null);
 assert.equal(decideOpen("https://news.example.org/x", "report", "", base), null);
 assert.equal(decideOpen("", "", "", base), null);
 assert.equal(decideOpen("about:blank", "_blank", "", base), null);
+
+// A blank new tab that the page fills in later (goog.window.open with noreferrer).
+assert.equal(opensBlankTab("", "", ""), true);
+assert.equal(opensBlankTab("about:blank", "_blank", "noopener"), true);
+assert.equal(opensBlankTab("", "_blank", "width=400,height=400"), false, "blank popup stays");
+assert.equal(opensBlankTab("", "report", ""), false, "named window");
+assert.equal(opensBlankTab("https://news.example.org/x", "", ""), false);
+
+// The URL it is then sent to with a meta refresh, as goog.dom.safe.documentWrite writes it.
+const q = "https://www.google.com/url?q=https://news.example.org/a?b%3D1&source=gmail";
+assert.equal(metaRefreshURL('<meta http-equiv="refresh" content="0; url=https://www.google.com/url?q=https://news.example.org/a?b%3D1&amp;source=gmail">'), q);
+assert.equal(metaRefreshURL("<META HTTP-EQUIV='Refresh' CONTENT='0;URL=\"https://news.example.org/x\"'>"), "https://news.example.org/x");
+assert.equal(metaRefreshURL('<html><head><meta charset="utf-8"><meta http-equiv=refresh content="0; url=https://a.example.org/&#x3D;&#61;"></head></html>'), "https://a.example.org/==");
+assert.equal(metaRefreshURL('<meta http-equiv="refresh" content="5">'), null, "reload, no URL");
+assert.equal(metaRefreshURL("<p>hello</p>"), null);
 
 console.log("decide.js: all checks passed");

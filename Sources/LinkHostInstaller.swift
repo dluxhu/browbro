@@ -1,10 +1,12 @@
 import Foundation
+import os
 
 /// Registers BrowBro's native messaging host with the Chromium browsers, so the
 /// "BrowBro App Links" extension (`extension/`) can hand over links from
 /// installed web app windows. The browsers never send links out of those windows.
 enum LinkHostInstaller {
     static let hostName = "so.aca.browbro"
+    private static let logger = Logger(subsystem: "so.aca.browbro", category: "link-host")
 
     /// IDs of the extension that may call the host.
     /// The unpacked build gets its ID from the `key` in `extension/manifest.json`.
@@ -41,7 +43,13 @@ enum LinkHostInstaller {
             guard brave || fm.fileExists(atPath: browser.path) else { continue }
             let hosts = browser.appendingPathComponent("NativeMessagingHosts", isDirectory: true)
             try? fm.createDirectory(at: hosts, withIntermediateDirectories: true)
-            try? manifest.write(to: hosts.appendingPathComponent("\(hostName).json"), options: .atomic)
+            let file = hosts.appendingPathComponent("\(hostName).json")
+            do {
+                try manifest.write(to: file, options: .atomic)
+                logger.log("wrote \(file.path, privacy: .public)")
+            } catch {
+                logger.error("cannot write \(file.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
 }

@@ -24,14 +24,37 @@ function decideClick(e, a, base, isTop) {
   return null;
 }
 
-// A window.open call. A call with window features asks for a popup window, which stays in the app.
-function decideOpen(href, target, features, base) {
-  const url = href && parseWeb(href, base); // An empty URL opens about:blank.
-  if (!url) return null;
-  if (target && target.toLowerCase() !== "_blank") return null;
+// A window.open call asks for a new tab: no named target, no window features (those ask for a popup window).
+function opensNewTab(target, features) {
+  if (target && target.toLowerCase() !== "_blank") return false;
   const tokens = (features || "").toLowerCase().split(/[\s,]+/).filter(Boolean);
-  if (tokens.some((t) => !/^(noopener|noreferrer)(=.*)?$/.test(t))) return null;
-  return { url: url.href, newTab: true };
+  return tokens.every((t) => /^(noopener|noreferrer)(=.*)?$/.test(t));
 }
 
-if (typeof module !== "undefined") module.exports = { decideClick, decideOpen };
+function decideOpen(href, target, features, base) {
+  const url = href && parseWeb(href, base); // An empty URL opens about:blank.
+  return url && opensNewTab(target, features) ? { url: url.href, newTab: true } : null;
+}
+
+// A blank new tab that the page fills in later, as Closure's goog.window.open does for noreferrer links (Gmail).
+function opensBlankTab(href, target, features) {
+  return (!href || href === "about:blank") && opensNewTab(target, features);
+}
+
+// The URL of the first <meta http-equiv="refresh"> in written HTML, or null.
+function metaRefreshURL(html) {
+  const meta = /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?refresh\b[^>]*>/i.exec(html);
+  const content = meta && /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(meta[0]);
+  const value = content ? decodeEntities(content[1] ?? content[2] ?? content[3]) : "";
+  const m = /^\s*\d*(?:\.\d*)?\s*[;,]\s*url\s*=\s*['"]?([^'"]+)/i.exec(value);
+  return m ? m[1].trim() : null;
+}
+
+function decodeEntities(text) {
+  const named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e) =>
+    e[0] !== "#" ? named[e.toLowerCase()] ?? all : String.fromCodePoint(parseInt(e.slice(e[1] === "x" || e[1] === "X" ? 2 : 1), e[1] === "x" || e[1] === "X" ? 16 : 10))
+  );
+}
+
+if (typeof module !== "undefined") module.exports = { decideClick, decideOpen, opensBlankTab, metaRefreshURL };

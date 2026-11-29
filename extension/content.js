@@ -2,6 +2,9 @@
 const appWindow = matchMedia(
   "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)"
 );
+// Logs only in an unpacked (development) install: a store install has an update_url.
+const log = "update_url" in chrome.runtime.getManifest() ? () => {} : (...a) => console.log("[browbro]", ...a);
+log("content script loaded", window === window.top ? "top frame" : "subframe", location.origin + location.pathname, "app window:", appWindow.matches);
 // `from` has the rel and referrerPolicy of the original link.
 function handOff(link, from) {
   // The browser's own behaviour: a detached link keeps rel and referrer policy, and window listeners never see its click.
@@ -15,10 +18,13 @@ function handOff(link, from) {
   };
   try {
     // On a host failure the background opens a new-tab link itself (see background.js).
+    log("hand-off", link.url, link.newTab ? "(new tab)" : "(same page)");
     chrome.runtime.sendMessage(link, (r) => {
+      log("hand-off result:", r?.ok ? "BrowBro took it" : "not taken, the browser opens it", chrome.runtime.lastError?.message ?? "");
       if (chrome.runtime.lastError || !r || (!r.ok && !link.newTab)) fallBack();
     });
-  } catch {
+  } catch (err) {
+    log("hand-off failed", err);
     fallBack(); // The extension was reloaded or removed.
   }
 }
@@ -38,6 +44,7 @@ function onClick(e) {
   }
   const target = (a instanceof SVGAElement ? a.target.baseVal : a.target) || document.querySelector("base[target]")?.target || "";
   const link = decideClick(e, { href, target, download: a.getAttribute("download") }, location.href, window === window.top);
+  log("link click", href, "target:", target || "(none)", "caught:", !!link);
   if (!link) return;
   e.preventDefault();
   handOff(link, { rel: a.getAttribute("rel") || "", referrerPolicy: a.getAttribute("referrerpolicy") || "" });
@@ -45,11 +52,16 @@ function onClick(e) {
 
 addEventListener("click", onClick);
 addEventListener("auxclick", onClick);
+// Diagnostics: a click logged here but not as "link click" was stopped or cancelled by the page.
+addEventListener("click", (e) => appWindow.matches && log("click seen", e.composedPath()[0]?.closest?.("a")?.href ?? "(not a link)", "page cancelled:", e.defaultPrevented), true);
 
 document.addEventListener("browbro:open", (e) => {
   if (!appWindow.matches) return;
-  const [url, target, features] = JSON.parse(e.detail);
-  const link = decideOpen(url, target, features, document.baseURI);
+  const [url, target, features, html] = JSON.parse(e.detail);
+  log("window.open", url || "(blank)", "target:", target || "(none)", "features:", features || "(none)", html === undefined ? "" : "written HTML");
+  if (html === undefined && opensBlankTab(url, target, features)) return e.preventDefault(); // main.js holds the blank tab.
+  const href = html === undefined ? url : metaRefreshURL(html);
+  const link = decideOpen(href, target, features, document.baseURI);
   if (!link) return;
   e.preventDefault();
   handOff(link, { rel: /noreferrer/i.test(features) ? "noreferrer" : "", referrerPolicy: "" });
