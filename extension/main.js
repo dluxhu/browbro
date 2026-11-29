@@ -11,23 +11,27 @@
     target = target || "_blank";
     let real = null;
     let html = null;
-    const materialize = () => {
-      if (!real) {
-        real = open.call(window, "", target);
-        if (real && html !== null) real.document.write(html);
+    let closed = false; // The page closed the stand-in before a real tab existed.
+    const materialize = (url = "") => {
+      if (!real && !closed) {
+        real = open.call(window, url, target);
+        if (real && html !== null && !url) real.document.write(html);
         html = null;
       }
       return real;
     };
     const go = (url) => {
       url = String(url);
-      const taken = ask(url, target, "");
-      if (real) taken ? real.close() : (real.location.href = url); // A taken link leaves the real tab empty.
-      else if (!taken) open.call(window, url, target);
+      if (closed) return;
+      const blank = !url || url === "about:blank";
+      const taken = !blank && ask(url, target, "");
+      if (taken) real?.close(); // A taken link leaves the real tab empty.
+      else if (real) real.location.href = url;
+      else materialize(blank ? "" : url);
     };
     const flush = () => {
       if (real) return real.closed || real.document.close();
-      if (html === null) return;
+      if (closed || html === null) return;
       const written = html;
       html = null;
       if (ask("", target, "", written)) return;
@@ -36,6 +40,7 @@
     };
     const write = (text) => {
       if (real) return real.closed || real.document.write(text);
+      if (closed) return;
       if (html === null) setTimeout(flush);
       html = (html || "") + text;
     };
@@ -65,8 +70,12 @@
     return forward(
       {
         opener: null,
-        get closed() { return real ? real.closed : false; },
-        close() { real?.close(); },
+        get closed() { return real ? real.closed : closed; },
+        close() {
+          if (real) return real.close();
+          closed = true;
+          html = null;
+        },
         focus() { real?.focus(); },
         blur() { real?.blur(); },
         get location() { return location; },

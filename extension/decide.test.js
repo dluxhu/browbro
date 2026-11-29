@@ -58,6 +58,11 @@ assert.equal(metaRefreshURL('<html><head><meta charset="utf-8"><meta http-equiv=
 assert.equal(metaRefreshURL('<meta http-equiv="refresh" content="5">'), null, "reload, no URL");
 assert.equal(metaRefreshURL('<meta http-equiv="refresh" content="0; url=https://a.example.org/it&#39;s">'), "https://a.example.org/it's");
 assert.equal(metaRefreshURL("<meta http-equiv=\"refresh\" content=\"0; url='https://a.example.org/q'\">"), "https://a.example.org/q");
+assert.deepEqual(
+  decideOpen(metaRefreshURL('<meta http-equiv="refresh" content="0;url=https://a.example.org/re&#10;port">'), "_blank", "", base),
+  tab("https://a.example.org/report"),
+  "a line feed in the URL is dropped by URL parsing, not cut off"
+);
 assert.equal(metaRefreshURL("<p>hello</p>"), null);
 
 console.log("decide.js: all checks passed");
