@@ -269,7 +269,7 @@ struct SettingsView: View {
             BBDivider().padding(.leading, 12)
             SettingsRow(
                 label: "Open the link on a currently visible Space",
-                description: "Prefer a browser that has a window on the current display. Use a browser window you can see, or open a new one, so macOS does not switch desktops.",
+                description: "Use a browser window you can see, or open a new one, so macOS does not switch desktops.",
                 trailing: { BBSwitch(isOn: $openInCurrentSpace) })
             BBDivider().padding(.leading, 12)
             SettingsRow(

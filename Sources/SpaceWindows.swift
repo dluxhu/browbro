@@ -39,23 +39,6 @@ enum SpaceWindows {
         return .newWindow
     }
 
-    /// The first of `bundleIDs` that has a browser window on the visible Space of
-    /// `display`, by window order (front to back). Nil when none has one.
-    static func frontmost(of bundleIDs: [String], display: CGRect) -> String? {
-        frontmost(onScreen: windowList([.optionOnScreenOnly, .excludeDesktopElements]),
-                  pids: Dictionary(bundleIDs.map { ($0, pids(of: $0)) }) { first, _ in first },
-                  display: display)
-    }
-
-    /// `pids` maps each bundle id to the processes of its running instances.
-    static func frontmost(onScreen: [[String: Any]], pids: [String: Set<pid_t>], display: CGRect) -> String? {
-        for window in onScreen {
-            guard let rect = bounds(window), display.contains(CGPoint(x: rect.midX, y: rect.midY)) else { continue }
-            if let match = pids.first(where: { isBrowserWindow(window, pids: $0.value) }) { return match.key }
-        }
-        return nil
-    }
-
     /// Layer 0 drops picture-in-picture and other floating panels. The size floor
     /// drops helper windows (Chrome and Brave keep 30-px-high layer-0 strips).
     static func isBrowserWindow(_ window: [String: Any], pids: Set<pid_t>) -> Bool {
