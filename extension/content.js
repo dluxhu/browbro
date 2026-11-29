@@ -2,9 +2,19 @@
 const appWindow = matchMedia(
   "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)"
 );
-// Logs only in an unpacked (development) install: a store install has an update_url.
-const log = "update_url" in chrome.runtime.getManifest() ? () => {} : (...a) => console.log("[browbro]", ...a);
-log("content script loaded", window === window.top ? "top frame" : "subframe", location.origin + location.pathname, "app window:", appWindow.matches);
+// Diagnostics only in an unpacked (development) install: a store install has an update_url.
+const manifest = chrome.runtime.getManifest();
+const debug = !("update_url" in manifest);
+const log = debug ? (...a) => console.log("[browbro]", ...a) : () => {};
+const version = manifest.version_name ?? manifest.version;
+log("content script", version, "loaded", window === window.top ? "top frame" : "subframe", location.origin + location.pathname, "app window:", appWindow.matches);
+if (debug && window === window.top) {
+  // Shows in any console context: document.documentElement.dataset.browbro
+  document.documentElement?.setAttribute("data-browbro", version);
+  chrome.runtime.sendMessage({ hello: location.origin + location.pathname, app: appWindow.matches }, (r) => {
+    log("window type:", chrome.runtime.lastError?.message ?? r?.windowType);
+  });
+}
 // `from` has the rel and referrerPolicy of the original link.
 function handOff(link, from) {
   // The browser's own behaviour: a detached link keeps rel and referrer policy, and window listeners never see its click.

@@ -33,14 +33,18 @@ When BrowBro does not answer, the browser opens the link as it does without the 
 
 An unpacked install logs with the prefix `[browbro]` (a store install does not log).
 
+- After a change to these files: click Reload on the extension card, then close and reopen
+  the app window. A browser restart alone can keep the old service worker.
 - The app window: press Cmd-Option-I in it, open Console, type `browbro` in the filter.
-  Each page load logs `content script loaded … app window: true`. A click on a link logs
+  `document.documentElement.dataset.browbro` shows the loaded version.
+  Each page load logs `content script <version> loaded … app window: true` and `window type: app`. A click on a link logs
   `click seen`, then `link click … caught: true|false`. A `window.open` logs its URL, target
   and features. A caught link logs `hand-off` and `hand-off result`.
   `click seen` without `link click`: the page stopped or cancelled the click.
   No `content script loaded` line: the extension does not run in the page.
 - The background: `brave://extensions` (or `chrome://extensions`) › BrowBro App Links ›
-  Inspect views: service worker › Console: `link from tab …` and `host reply: ok|failed <error>`.
+  Inspect views: service worker › Console: `content script in a app window, tab …` per page
+  load, `link from tab …` and `host reply: ok|failed <error>` per link.
   The toolbar badge counts hand-offs; a red `!` means the last one failed (pin the extension
   to see it in a normal window).
 - The host and BrowBro:
