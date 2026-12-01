@@ -63,9 +63,14 @@ heads=()
 for b in "${order[@]}"; do
   head=$(git rev-parse "$REMOTE/$b") || die "no branch $REMOTE/$b"
   mb=$(git merge-base "$base" "$head")
+  heads+=("$b $head")
+  # git apply refuses an empty patch, for example a branch that upstream took.
+  if git diff --quiet "$mb" "$head"; then
+    echo "  $b $head (no change)"
+    continue
+  fi
   git -C "$wt" diff --binary "$mb" "$head" | git -C "$wt" -c core.attributesFile="$attrs" -c rerere.enabled=false apply --index --3way ||
     die "$b does not apply on top of the branches before it"
-  heads+=("$b $head")
   if git -C "$wt" diff --cached --quiet; then
     echo "  $b $head (no change)"
     continue
@@ -121,14 +126,17 @@ info="$app/Contents/Info.plist"
 ! /usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$info" >/dev/null 2>&1 || die "built app has a feed URL"
 codesign --verify --deep --strict "$app" || die "built app fails codesign --verify"
 
-mkdir -p "$out"
-ditto "$app" "$out/BrowBro.app"
-ditto -c -k --keepParent "$out/BrowBro.app" "$out/BrowBro-$version.zip"
+# Write to a partial folder first: an interrupted run leaves no output at $out.
+rm -rf "$out.partial"
+mkdir -p "$out.partial"
+ditto "$app" "$out.partial/BrowBro.app"
+ditto -c -k --keepParent "$out.partial/BrowBro.app" "$out.partial/BrowBro-$version.zip"
 {
   echo "BrowBro $version"
   echo "branch $branch $(git rev-parse "$branch") (local only)"
   echo "base $tag $(git rev-parse "$base")"
   printf '%s\n' "${heads[@]}"
-} | tee "$out/BUILD.txt"
+} | tee "$out.partial/BUILD.txt"
+mv "$out.partial" "$out"
 
 echo "✅ $out"

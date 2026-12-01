@@ -158,12 +158,21 @@ with `git branch -D local/release-<version>-dlux.<N>`.
 Install on a Mac (same bundle id: settings stay, the official copy is replaced):
 
 ```sh
-scripts/fork-release.sh <N>
-pkill -x BrowBro || true
-rm -rf /Applications/BrowBro.app
-ditto build/release/<version>-dlux.<N>/BrowBro.app /Applications/BrowBro.app
-open /Applications/BrowBro.app
+(
+  set -e
+  scripts/fork-release.sh <N>
+  root=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+  ditto "$root/build/release/<version>-dlux.<N>/BrowBro.app" /Applications/.BrowBro-new.app
+  pkill -x BrowBro || true
+  while pgrep -x BrowBro >/dev/null; do sleep 0.2; done
+  rm -rf /Applications/BrowBro.app
+  mv /Applications/.BrowBro-new.app /Applications/BrowBro.app
+  open /Applications/BrowBro.app
+)
 ```
+
+The block stops at the first failure. It removes the installed app only after the new copy is
+in `/Applications`. To go back to the official app, install it again from its download page.
 
 Permissions after an install: macOS keys each grant to the code signature. An ad hoc build
 has a new signature each time, so macOS asks again for Automation and for each browser data
