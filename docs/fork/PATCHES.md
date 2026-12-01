@@ -155,24 +155,27 @@ It stops if the output folder exists, if `upstream-stable` is not at a stable ta
 edit in step 3 does not find its code. The local branch stays for traceability. Delete it
 with `git branch -D local/release-<version>-dlux.<N>`.
 
-Install on a Mac (same bundle id: settings stay, the official copy is replaced):
+Install on a Mac (same bundle id: settings stay, the official copy is replaced). First run
+`scripts/fork-release.sh <N>`. Then set `out` to the folder that its last line shows, and run:
 
 ```sh
 (
   set -e
-  scripts/fork-release.sh <N>
-  root=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-  ditto "$root/build/release/<version>-dlux.<N>/BrowBro.app" /Applications/.BrowBro-new.app
+  out=<output folder>
+  rm -rf /Applications/.BrowBro-new.app /Applications/.BrowBro-old.app
+  ditto "$out/BrowBro.app" /Applications/.BrowBro-new.app
   pkill -x BrowBro || true
   while pgrep -x BrowBro >/dev/null; do sleep 0.2; done
-  rm -rf /Applications/BrowBro.app
-  mv /Applications/.BrowBro-new.app /Applications/BrowBro.app
+  [ ! -e /Applications/BrowBro.app ] || mv /Applications/BrowBro.app /Applications/.BrowBro-old.app
+  mv /Applications/.BrowBro-new.app /Applications/BrowBro.app ||
+    { mv /Applications/.BrowBro-old.app /Applications/BrowBro.app; exit 1; }
+  rm -rf /Applications/.BrowBro-old.app
   open /Applications/BrowBro.app
 )
 ```
 
-The block stops at the first failure. It removes the installed app only after the new copy is
-in `/Applications`. To go back to the official app, install it again from its download page.
+The block stops at the first failure and can run again. It keeps the installed app until the
+new copy is in place. To go back to the official app, install it again from its download page.
 
 Permissions after an install: macOS keys each grant to the code signature. An ad hoc build
 has a new signature each time, so macOS asks again for Automation and for each browser data

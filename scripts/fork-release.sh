@@ -38,6 +38,7 @@ tag=$(git describe --tags --exact-match "$base" 2>/dev/null) || die "$base is no
 version="${tag#v}-dlux.$N"
 branch="local/release-$version"
 out=${FORK_RELEASE_OUT:-$main_root/build/release/$version}
+while [[ $out == ?*/ ]]; do out=${out%/}; done
 [[ ! -e $out ]] || die "$out exists; remove it or choose another N"
 
 # The release order comes from the fork-setup branch that this build includes.
