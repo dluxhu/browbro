@@ -104,11 +104,11 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
 
 - Base: `upstream-stable`
 - Kind: fork-only (never offered upstream)
-- What it does: the fork's front page and this patch list.
+- What it does: the fork's front page, this patch list and the local build script.
 - Fork PR: [#4](https://github.com/dluxhu/browbro/pull/4)
 - Upstream state: not offered (fork-only)
-- Files: `.github/README.md`, `docs/fork/PATCHES.md`
-- Check: none (docs only).
+- Files: `.github/README.md`, `docs/fork/PATCHES.md`, `scripts/fork-release.sh`
+- Check: `bash -n scripts/fork-release.sh`.
 
 ## Follow a new upstream stable release
 
@@ -126,3 +126,47 @@ per branch in release order: its net change against its merge base with the tag.
 `v<version>-dlux.<N>`, move `release/latest`. Nothing is pushed without the owner's go-ahead.
 After the first release is pushed, set `release/latest` as the repo's default branch
 (Settings › General). Later releases only move `release/latest`.
+
+## Local build
+
+`scripts/fork-release.sh <N>` makes a local build `<version>-dlux.<N>`, for one Mac only. It
+never pushes, never tags and publishes nothing. Run it from any checkout of this repo, with
+Xcode and `xcodegen`. No Apple certificate is necessary.
+
+1. It fetches `origin` and starts the local branch `local/release-<version>-dlux.<N>` at
+   `origin/upstream-stable`, in a temporary worktree. `<version>` comes from the tag there.
+2. It adds one commit per branch of "Release order" above (read from
+   `origin/dlux/fork-setup`): the net change of `origin/<branch>` against its merge base with
+   `upstream-stable`. `CHANGELOG.md` entries merge as a union. Another conflict stops it.
+3. It adds one release commit:
+   - `Resources/Info.plist`: removes `SUFeedURL` (the official appcast) and sets
+     `SUEnableAutomaticChecks` to false.
+   - `Sources/Updater.swift`: `startingUpdater: false`. Sparkle does not start, so it never
+     checks and never reads a feed, whatever the user defaults say.
+   - The menu has no "Check for Updates…" row. Settings has no Updates group.
+   - `extension/manifest.json`: `version_name` `<extension version>-dlux.<N>`.
+4. It builds Release, universal, ad hoc signed, with app version `<version>-dlux.<N>`. The
+   build number (`CFBundleVersion`) and the bundle id do not change.
+5. It writes `BrowBro.app`, `BrowBro-<version>-dlux.<N>.zip` and `BUILD.txt` to
+   `build/release/<version>-dlux.<N>/` of the main checkout (`FORK_RELEASE_OUT` changes it).
+   `BUILD.txt` and the output list the head of each branch.
+
+It stops if the output folder exists, if `upstream-stable` is not at a stable tag, or if an
+edit in step 3 does not find its code. The local branch stays for traceability. Delete it
+with `git branch -D local/release-<version>-dlux.<N>`.
+
+Install on a Mac (same bundle id: settings stay, the official copy is replaced):
+
+```sh
+scripts/fork-release.sh <N>
+pkill -x BrowBro || true
+rm -rf /Applications/BrowBro.app
+ditto build/release/<version>-dlux.<N>/BrowBro.app /Applications/BrowBro.app
+open /Applications/BrowBro.app
+```
+
+Permissions after an install: macOS keys each grant to the code signature. An ad hoc build
+has a new signature each time, so macOS asks again for Automation and for each browser data
+folder. "Launch at login" (`SMAppService.mainApp`) starts the app at
+`/Applications/BrowBro.app`, so it starts this build. If the switch in Settings shows off,
+turn it on again.
