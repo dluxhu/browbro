@@ -156,12 +156,15 @@ edit in step 3 does not find its code. The local branch stays for traceability. 
 with `git branch -D local/release-<version>-dlux.<N>`.
 
 Install on a Mac (same bundle id: settings stay, the official copy is replaced). First run
-`scripts/fork-release.sh <N>`. Then set `out` to the folder that its last line shows, and run:
+`scripts/fork-release.sh <N>`. Then set `out` to the folder that its last line shows (an absolute path), and run:
 
 ```sh
 (
   set -e
-  out=<output folder>
+  out="<output folder>"
+  # A run that stopped after the backup step left the app only in the backup.
+  [ -e /Applications/BrowBro.app ] || [ ! -e /Applications/.BrowBro-old.app ] ||
+    mv /Applications/.BrowBro-old.app /Applications/BrowBro.app
   rm -rf /Applications/.BrowBro-new.app /Applications/.BrowBro-old.app
   ditto "$out/BrowBro.app" /Applications/.BrowBro-new.app
   pkill -x BrowBro || true
