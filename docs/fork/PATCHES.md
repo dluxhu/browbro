@@ -48,17 +48,21 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
 - Kind: upstream candidate
 - What it does: links clicked in an installed web app (PWA) window of Chrome or Brave go to
   BrowBro. A small browser extension (`extension/`, loaded unpacked) catches the link and
-  sends it to a native messaging host in BrowBro.app. BrowBro writes the host manifest for
-  Chrome, Brave, Edge and Vivaldi at each launch. Direct build only.
+  sends it to a native messaging host in BrowBro.app. It takes a link only during a real
+  click, one link per click. BrowBro writes the host manifest for Chrome, Brave, Edge and
+  Vivaldi at each launch. Direct build only.
 - Fork PR: [#6](https://github.com/dluxhu/browbro/pull/6) (draft)
 - Upstream state: offered as [tiagomoraes/browbro#52](https://github.com/tiagomoraes/browbro/pull/52)
   (head `feat/app-link-catcher`). Changes asked on 2026-12-29: a security problem, any script
-  on a page in an app window can send a link to BrowBro.
+  on a page in an app window can send a link to BrowBro. The fork branch has the fix (a link
+  only during a real click); the upstream branch does not have it yet.
 - Files: `CHANGELOG.md`, `LinkHost/main.swift`, `Sources/AppDelegate.swift`,
   `Sources/LinkHostInstaller.swift`, `extension/` (`README.md`, `background.js`,
-  `content.js`, `decide.js`, `decide.test.js`, `main.js`, `manifest.json`),
+  `content.js`, `debug.js`, `decide.js`, `decide.test.js`, `e2e.test.mjs`, `main.js`,
+  `manifest.json`),
   `packaging/notarize/notarize-release.sh`, `project.yml`
-- Check: `node extension/decide.test.js`, then the check command above.
+- Check: `node extension/decide.test.js`, then
+  `CHROME=<Chrome for Testing binary> node extension/e2e.test.mjs`, then the check command above.
 
 ## dlux/fork-setup
 
@@ -98,6 +102,10 @@ Xcode and `xcodegen`. No Apple certificate is necessary.
 2. It adds one commit per branch of "Release order" above (read from
    `origin/dlux/fork-setup`): the net change of `origin/<branch>` against its merge base with
    `upstream-stable`. `CHANGELOG.md` entries merge as a union. Another conflict stops it.
+   If `FORK_PATCHES_DIR` names a folder, it then applies each `*.patch` file there
+   (`git format-patch` output) in name order, one commit per file. It stops if the folder is
+   missing, has no `*.patch` file, or a patch does not apply. `BUILD.txt` lists each file with
+   its SHA-256. Unset: no local patches.
 3. It adds one release commit:
    - `Resources/Info.plist`: removes `SUFeedURL` (the official appcast) and sets
      `SUEnableAutomaticChecks` to false.

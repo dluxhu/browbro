@@ -9,6 +9,7 @@
 # 2. Adds one commit per patch branch, in the "Release order" of
 #    docs/fork/PATCHES.md: the net change of the branch against its merge base
 #    with upstream-stable.
+#    Then applies each *.patch of FORK_PATCHES_DIR, if set, in name order.
 # 3. Adds one release commit: extension version_name, Sparkle off.
 # 4. Builds Release, ad hoc signed, with app version <version>-dlux.<N>.
 # 5. Writes BrowBro.app, a zip and BUILD.txt (branch heads) to the output folder.
@@ -16,6 +17,8 @@
 # Environment:
 #   FORK_REMOTE      remote with the patch branches (default: origin)
 #   FORK_RELEASE_OUT output folder (default: <main checkout>/build/release/<version>)
+#   FORK_PATCHES_DIR folder of local *.patch files (git format-patch) to apply after
+#                    the branches, in name order (default: none)
 #
 set -euo pipefail
 
@@ -25,6 +28,13 @@ N=${1:-}
 [[ $N =~ ^[1-9][0-9]*$ ]] || die "usage: scripts/fork-release.sh <N>  (N = 1, 2, ...)"
 
 REMOTE=${FORK_REMOTE:-origin}
+patch_dir=${FORK_PATCHES_DIR:-}
+if [[ -n $patch_dir ]]; then
+  [[ $patch_dir == /* ]] || patch_dir=$PWD/$patch_dir
+  [[ -d $patch_dir ]] || die "FORK_PATCHES_DIR $patch_dir is not a folder"
+  patches=("$patch_dir"/*.patch)
+  [[ -e ${patches[0]} ]] || die "FORK_PATCHES_DIR $patch_dir has no *.patch file"
+fi
 common=$(git rev-parse --path-format=absolute --git-common-dir)
 main_root=$(dirname "$common")
 cd "$main_root"
@@ -80,6 +90,14 @@ for b in "${order[@]}"; do
   commit -m "$b at ${head:0:12}" -m "Squash of $b ($head) against $(git rev-parse --short "$mb")."
   echo "  $b $head"
 done
+
+if [[ -n $patch_dir ]]; then
+  for p in "${patches[@]}"; do
+    git -C "$wt" -c commit.gpgsign=false am -q --3way "$p" || die "$(basename "$p") does not apply"
+    heads+=("patch $(basename "$p") sha256 $(shasum -a 256 "$p" | cut -d' ' -f1)")
+    echo "  patch $(basename "$p")"
+  done
+fi
 
 echo "▶ Release commit: version, Sparkle off"
 # Each edit is checked; a patch that moves the edited code stops the build here.
