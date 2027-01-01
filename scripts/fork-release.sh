@@ -93,22 +93,16 @@ plist="$wt/Resources/Info.plist"
 /usr/libexec/PlistBuddy -c 'Delete :SUFeedURL' -c 'Set :SUEnableAutomaticChecks false' "$plist" >/dev/null ||
   die "Info.plist: Sparkle keys not found"
 
-updater="$wt/Sources/Updater.swift"
-perl -pi -e 's/startingUpdater: true, /startingUpdater: false, /' "$updater"
-grep -q "startingUpdater: false, " "$updater" || die "Updater.swift: startingUpdater not found"
-
-menu="$wt/Sources/MenuDropdownView.swift"
-perl -0pi -e 's/\n[ \t]*MenuRow\(title: "Check for Updates…"\) \{\n[^\n]*\n[^\n]*checkForUpdates\(\)\n[ \t]*\}\n//' "$menu"
-! grep -q 'Check for Updates' "$menu" || die "MenuDropdownView.swift: update row not removed"
-
-settings="$wt/Sources/SettingsView.swift"
-perl -ni -e 'print unless /^\s*updatesGroup\s*$/' "$settings"
-[[ $(grep -c 'updatesGroup' "$settings") == 1 ]] || die "SettingsView.swift: updates group not removed"
+# The BrowBro target builds without the SPARKLE condition and without the
+# Sparkle package: every `#if SPARKLE` path (updater, menu rows, Settings group) drops out.
+project="$wt/project.yml"
+perl -ni -e 'print unless /^\s*- package: Sparkle\s*$/' "$project"
+perl -pi -e 's/^(\s*OTHER_SWIFT_FLAGS: "\$\(inherited\)) -D SPARKLE"/$1"/' "$project"
+! grep -qE 'package: Sparkle$|-D SPARKLE' "$project" || die "project.yml: Sparkle not removed"
 
 commit -a -m "release: $version (local build, Sparkle off)" -m "\
 - Info.plist: no SUFeedURL, SUEnableAutomaticChecks false.
-- Updater.swift: the Sparkle updater does not start, so it never checks.
-- Menu: no Check for Updates row. Settings: no Updates group.
+- project.yml: BrowBro builds without SPARKLE and does not link Sparkle.
 - extension/manifest.json: version_name $version suffix."
 
 echo "▶ Building Release (ad hoc signed)…"
@@ -126,6 +120,8 @@ info="$app/Contents/Info.plist"
 [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$info") == "$version" ]] ||
   die "built app has the wrong version"
 ! /usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$info" >/dev/null 2>&1 || die "built app has a feed URL"
+[[ ! -e $app/Contents/Frameworks/Sparkle.framework ]] || die "built app contains Sparkle"
+! otool -L "$app/Contents/MacOS/BrowBro" | grep -q Sparkle || die "built app links Sparkle"
 codesign --verify --deep --strict "$app" || die "built app fails codesign --verify"
 
 # Write to a partial folder first: an interrupted run leaves no output at $out.

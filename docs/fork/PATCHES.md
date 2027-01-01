@@ -4,39 +4,21 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
 
 - Upstream: [tiagomoraes/browbro](https://github.com/tiagomoraes/browbro).
 - Mirror branches: `develop` (upstream's default branch) and `main`. Fast-forward only.
-- `upstream-stable`: `v0.1.7`.
+- `upstream-stable`: `v0.1.9`.
 - Branch prefix: `dlux/`.
 - Front page: `.github/README.md`. GitHub shows it on the default branch only. The default
   branch stays `develop` until the first release; then `release/latest` becomes the default
   branch and shows this page.
-- Release name: `v<upstream version>-dlux.<N>`, for example `v0.1.7-dlux.1`. Release branch
+- Release name: `v<upstream version>-dlux.<N>`, for example `v0.1.9-dlux.1`. Release branch
   `release/<upstream version>-dlux.<N>`; `release/latest` points at the newest one.
 - Check command for every patch (Xcode, no signing):
   `xcodegen generate && xcodebuild -scheme BrowBro build CODE_SIGNING_ALLOWED=NO`.
 
 ## Release order
 
-1. `dlux/next-link-override`
-2. `dlux/current-space-window`
-3. `dlux/app-link-catcher`
-4. `dlux/brave-profiles`
-5. `dlux/menu-text-contrast`
-6. `dlux/fork-setup`
-
-## dlux/next-link-override
-
-- Base: `upstream-stable`
-- Kind: upstream candidate
-- What it does: adds a "Next link only" picker to the menu-bar dropdown. The chosen browser
-  or Chrome profile opens the next link, ahead of modifier mode and the picker. Then the
-  choice clears. It is held in memory only. When two targets have the same name, the menu
-  adds the browser app name, for example "Work (Brave Browser)".
-- Fork PR: [#3](https://github.com/dluxhu/browbro/pull/3)
-- Upstream state: not offered
-- Files: `CHANGELOG.md`, `Sources/LaunchTarget.swift`, `Sources/MenuDropdownView.swift`,
-  `Sources/PickerPanel.swift`, `Sources/TargetCatalog.swift`, `scripts/check-menu-names.sh`,
-  `scripts/check-menu-names/main.swift`
-- Check: `scripts/check-menu-names.sh`, then the check command above.
+1. `dlux/current-space-window`
+2. `dlux/app-link-catcher`
+3. `dlux/fork-setup`
 
 ## dlux/current-space-window
 
@@ -51,7 +33,9 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
   browser keeps the plain behaviour. Scripted placement works with Chromium browsers and
   Safari; Firefox opens a new window.
 - Fork PR: [#5](https://github.com/dluxhu/browbro/pull/5)
-- Upstream state: not offered
+- Upstream state: offered as [tiagomoraes/browbro#53](https://github.com/tiagomoraes/browbro/pull/53)
+  (head `feat/current-space-window-2`). Changes asked on 2026-12-29: the window choice is
+  wrong when the browser has more than one profile.
 - Files: `CHANGELOG.md`, `Resources/Info.plist`, `Sources/BrowserLauncher.swift`,
   `Sources/BrowserScript.swift`, `Sources/Preferences.swift`, `Sources/SettingsView.swift`,
   `Sources/SpaceWindows.swift`, `packaging/notarize/BrowBro.entitlements`,
@@ -67,38 +51,14 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
   sends it to a native messaging host in BrowBro.app. BrowBro writes the host manifest for
   Chrome, Brave, Edge and Vivaldi at each launch. Direct build only.
 - Fork PR: [#6](https://github.com/dluxhu/browbro/pull/6) (draft)
-- Upstream state: not offered
+- Upstream state: offered as [tiagomoraes/browbro#52](https://github.com/tiagomoraes/browbro/pull/52)
+  (head `feat/app-link-catcher`). Changes asked on 2026-12-29: a security problem, any script
+  on a page in an app window can send a link to BrowBro.
 - Files: `CHANGELOG.md`, `LinkHost/main.swift`, `Sources/AppDelegate.swift`,
   `Sources/LinkHostInstaller.swift`, `extension/` (`README.md`, `background.js`,
   `content.js`, `decide.js`, `decide.test.js`, `main.js`, `manifest.json`),
   `packaging/notarize/notarize-release.sh`, `project.yml`
 - Check: `node extension/decide.test.js`, then the check command above.
-
-## dlux/brave-profiles
-
-- Base: `upstream-stable`
-- Kind: upstream candidate
-- What it does: lists Brave profiles in the picker and opens a link in the chosen profile,
-  the same as Chrome profiles. One code path serves each Chromium browser: Chrome, Brave,
-  Edge and Vivaldi. Settings has one profile access group for each installed one. Chrome
-  profile ids do not change.
-- Fork PR: [#7](https://github.com/dluxhu/browbro/pull/7)
-- Upstream state: not offered
-- Files: `CHANGELOG.md`, `Sources/BrowserLauncher.swift`, `Sources/ChromeAccess.swift`,
-  `Sources/ChromeProfiles.swift`, `Sources/SettingsView.swift`, `Sources/TargetDiscovery.swift`,
-  `scripts/check-chromium-profiles.sh`, `scripts/check-chromium-profiles/main.swift`
-- Check: `scripts/check-chromium-profiles.sh`, then the check command above.
-
-## dlux/menu-text-contrast
-
-- Base: `upstream-stable`
-- Kind: upstream candidate
-- What it does: section headings, link details and shortcut hints in the menu-bar dropdown
-  use the system label styles, so they stay readable on a dark desktop.
-- Fork PR: [#8](https://github.com/dluxhu/browbro/pull/8)
-- Upstream state: not offered
-- Files: `CHANGELOG.md`, `Sources/Controls.swift`, `Sources/MenuDropdownView.swift`
-- Check: the check command above.
 
 ## dlux/fork-setup
 
@@ -141,9 +101,10 @@ Xcode and `xcodegen`. No Apple certificate is necessary.
 3. It adds one release commit:
    - `Resources/Info.plist`: removes `SUFeedURL` (the official appcast) and sets
      `SUEnableAutomaticChecks` to false.
-   - `Sources/Updater.swift`: `startingUpdater: false`. Sparkle does not start, so it never
-     checks and never reads a feed, whatever the user defaults say.
-   - The menu has no "Check for Updates…" row. Settings has no Updates group.
+   - `project.yml`: the BrowBro target builds without the `SPARKLE` condition and does not
+     link the Sparkle package. The updater, the update rows of the menu and the Updates
+     group of Settings are not in the app. The build stops if the app contains or links
+     Sparkle.
    - `extension/manifest.json`: `version_name` `<extension version>-dlux.<N>`.
 4. It builds Release, universal, ad hoc signed, with app version `<version>-dlux.<N>`. The
    build number (`CFBundleVersion`) and the bundle id do not change.
@@ -155,7 +116,7 @@ It stops if the output folder exists, if `upstream-stable` is not at a stable ta
 edit in step 3 does not find its code. The local branch stays for traceability. Delete it
 with `git branch -D local/release-<version>-dlux.<N>`.
 
-Install on a Mac (same bundle id: settings stay, the official copy is replaced). First run
+Install on a Mac. The official copy is replaced. First run
 `scripts/fork-release.sh <N>`. Then set `out` to the folder that its last line shows (an absolute path), and run:
 
 ```sh
@@ -179,6 +140,17 @@ Install on a Mac (same bundle id: settings stay, the official copy is replaced).
 
 The block stops at the first failure and can run again. It keeps the installed app until the
 new copy is in place. To go back to the official app, install it again from its download page.
+
+The bundle id is `cloud.tiagomoraes.browbro` from upstream `v0.1.8` (it was `so.aca.browbro`).
+The first install over a build with the old id:
+
+- At the first launch, upstream's `LegacySettings` copies the settings of `so.aca.browbro`
+  that the new id does not have yet. It does not copy "Open the link on a currently visible
+  Space" (back to on) and "Only on the current display" (back to off).
+- macOS treats the build as a different app. Onboarding asks to set BrowBro as the default
+  browser again. Turn "Launch at login" on again in Settings.
+- The browser extension keeps working: the native messaging host name (`so.aca.browbro`),
+  the helper path and the extension ID do not depend on the bundle id.
 
 Permissions after an install: macOS keys each grant to the code signature. An ad hoc build
 has a new signature each time, so macOS asks again for Automation and for each browser data
