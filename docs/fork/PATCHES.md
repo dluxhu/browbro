@@ -54,8 +54,9 @@ Source of truth for the fork's patches. Only the `dlux/fork-setup` branch edits 
 - Fork PR: [#6](https://github.com/dluxhu/browbro/pull/6) (draft)
 - Upstream state: offered as [tiagomoraes/browbro#52](https://github.com/tiagomoraes/browbro/pull/52)
   (head `feat/app-link-catcher`). Changes asked on 2026-12-29: a security problem, any script
-  on a page in an app window can send a link to BrowBro. The fork branch has the fix (a link
-  only during a real click); the upstream branch does not have it yet.
+  on a page in an app window can send a link to BrowBro. Fix pushed to the upstream branch on
+  2027-01-01 (a link only during a real click), with a "Web app links" setting, off by default.
+  The fork branch has the same click check, without the setting.
 - Files: `CHANGELOG.md`, `LinkHost/main.swift`, `Sources/AppDelegate.swift`,
   `Sources/LinkHostInstaller.swift`, `extension/` (`README.md`, `background.js`,
   `content.js`, `debug.js`, `decide.js`, `decide.test.js`, `e2e.test.mjs`, `main.js`,
