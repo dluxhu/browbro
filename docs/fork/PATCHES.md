@@ -145,8 +145,11 @@ The bundle id is `cloud.tiagomoraes.browbro` from upstream `v0.1.8` (it was `so.
 The first install over a build with the old id:
 
 - At the first launch, upstream's `LegacySettings` copies the settings of `so.aca.browbro`
-  that the new id does not have yet. It does not copy "Open the link on a currently visible
-  Space" (back to on) and "Only on the current display" (back to off).
+  that the new id does not have yet. It does this only while onboarding is not done under
+  the new id: after onboarding in a `v0.1.8` or later build, nothing is copied. It does not
+  copy "Open the link on a currently visible Space" (back to on) and "Only on the current
+  display" (back to off). A saved ⌃ (Control) trigger key becomes ⌥ (Option): `v0.1.9`
+  removed ⌃.
 - macOS treats the build as a different app. Onboarding asks to set BrowBro as the default
   browser again. Turn "Launch at login" on again in Settings.
 - The browser extension keeps working: the native messaging host name (`so.aca.browbro`),
