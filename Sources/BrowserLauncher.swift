@@ -91,6 +91,10 @@ enum BrowserLauncher {
         if let privateFlag = target.privateFlag {
             flags.append(privateFlag)
         }
+        #if APPSTORE
+        // The sandbox cannot script browsers, and a new window needs the launch helper: open as usual.
+        open(url, target: target, flags: flags)
+        #else
         guard Preferences.openInCurrentSpace else { return open(url, target: target, flags: flags) }
         let displayOnly = Preferences.currentDisplayOnly
         let active = SpaceWindows.activeDisplayFrame()
@@ -130,6 +134,7 @@ enum BrowserLauncher {
             return
         }
         fallback(plan)
+        #endif
     }
 
     /// Opens a new window where the browser takes a flag for it, else as usual.
@@ -147,9 +152,11 @@ enum BrowserLauncher {
         }
     }
 
+    #if !APPSTORE
     /// Apple Events wait for the browser and the consent prompt: keep them off
     /// the main thread, one link at a time.
     private static let scriptQueue = DispatchQueue(label: "browbro.browser-script", qos: .userInitiated)
+    #endif
 
     /// The launch argument that opens a new window. Every Private-Window-capable
     /// browser (the Chromium and Firefox families) takes `--new-window`.

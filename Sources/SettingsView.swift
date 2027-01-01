@@ -426,6 +426,8 @@ struct SettingsView: View {
                 label: "Skip picker for a single target",
                 description: "If only one browser is shown, just open it.",
                 trailing: { BBSwitch(isOn: $skipSingle, label: "Skip picker for a single target") })
+            #if !APPSTORE
+            // The store build opens links as usual: it cannot script browsers (BrowserLauncher.launch).
             BBDivider().padding(.leading, 12)
             SettingsRow(
                 label: "Open the link on a currently visible Space",
@@ -456,6 +458,7 @@ struct SettingsView: View {
                             .buttonStyle(BBButtonStyle(variant: .secondary, size: .sm))
                     })
             }
+            #endif
             BBDivider().padding(.leading, 12)
             SettingsRow(
                 label: "Launch at login",
@@ -472,6 +475,7 @@ struct SettingsView: View {
         .animation(BBMotion.easeOut(BBMotion.panel), value: requireModifier)
     }
 
+    #if !APPSTORE
     /// Asks for Automation for each shown, running, scriptable browser. If every
     /// one is refused and no shown scriptable browser is stopped, turns "Only on
     /// the current display" off and shows the hint.
@@ -494,6 +498,7 @@ struct SettingsView: View {
             }
         }
     }
+    #endif
 
     /// Native popup to choose which browser a plain click opens in (modifier
     /// mode). Lists the whole catalog so a hidden target can still be the default,
