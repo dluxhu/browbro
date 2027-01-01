@@ -28,11 +28,16 @@ When BrowBro does not answer, the browser opens the link as it does without the 
 
 1. Install and start BrowBro (direct build, not the App Store build). At each
    launch it writes the native host manifest `so.aca.browbro.json` into the
-   `NativeMessagingHosts` folder of each Chromium browser that has run once.
+   `NativeMessagingHosts` folder of each of these browsers that has run once: Google Chrome
+   (also Beta, Dev, Canary), Chromium, Brave (also Beta, Nightly), Microsoft Edge (also Beta,
+   Dev, Canary) and Vivaldi. Other Chromium browsers get no manifest.
    If a browser has never run, start it once, then restart BrowBro so it writes the manifest.
-2. Open `chrome://extensions` (Brave: `brave://extensions`), turn on Developer mode,
-   click "Load unpacked" and select this folder.
-3. The extension ID must be `bgppbdpkeegpijkmddkaoekjmpppgdbj`. The `key` in
+2. Get this folder. The app and its disk image do not contain it: download the source code
+   archive of the release that matches your BrowBro version, unpack it, and use its
+   `extension` folder.
+3. Open `chrome://extensions` (Brave: `brave://extensions`), turn on Developer mode,
+   click "Load unpacked" and select the `extension` folder.
+4. The extension ID must be `bgppbdpkeegpijkmddkaoekjmpppgdbj`. The `key` in
    `manifest.json` fixes it.
 
 ## Diagnostics

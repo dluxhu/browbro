@@ -106,8 +106,11 @@ const send = (method, params = {}, sessionId) =>
     pending.set(id, { resolve: ok, reject });
     ws.send(JSON.stringify({ id, method, params, sessionId }));
   });
+// Checks the predicate at once (state already recorded), then on each later event.
 const until = (pred, ms = 5000, what = "an event") =>
   new Promise((ok, fail) => {
+    const now = pred({});
+    if (now) return ok(now);
     const l = (m) => { const v = pred(m); if (v) { listeners.delete(l); clearTimeout(t); ok(v); } };
     const t = setTimeout(() => { listeners.delete(l); fail(new Error(`timeout waiting for ${what}`)); }, ms);
     listeners.add(l);
