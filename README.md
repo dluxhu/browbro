@@ -1,22 +1,29 @@
 # browbro
-BowBro is a macos application that let's the user select the browser they want to use to open a link from the web.
+BrowBro is a macOS application that lets the user select the browser they want to use to open a link from the web.
 
 ## Install
 
 Requires macOS 14 (Sonoma) or later.
 
-**Homebrew:**
+**Download the DMG** from the [latest release](https://github.com/tiagomoraes/browbro/releases/latest)
+and drag BrowBro into Applications.
+
+**Or with Homebrew:**
 
 ```sh
 brew install --cask tiagomoraes/browbro/browbro
 ```
 
-**Or download the DMG** from the [latest release](https://github.com/tiagomoraes/browbro/releases/latest)
-and drag BrowBro into Applications.
-
 BrowBro is signed with an Apple Developer ID and notarized by Apple, so it opens on first
 launch with no warning to click past. macOS will ask once for permission to read other apps'
-data — that's how BrowBro finds your Chrome profiles.
+data — that's how BrowBro finds your Chrome, Brave, Edge and Vivaldi profiles. If you use
+[Ardia](https://ardia.dev), its profiles are listed too, and macOS asks to let BrowBro control
+Ardia the first time you pick one.
+
+**Also on the Mac App Store:** [Download on the Mac App Store](https://apps.apple.com/us/app/browbro/id6806885539).
+Same app, sandboxed, updated by the store. To list profiles it asks you to pick each
+browser's folder once in an open panel (Settings → Grant access…). Switching between the two builds
+works, but settings and permissions start over. See [docs/MAS.md](docs/MAS.md) for what differs.
 
 ## Updating
 
@@ -26,6 +33,13 @@ Updates…** item too. Updates (powered by [Sparkle](https://sparkle-project.org
 signature-verified and installed in place. Homebrew users can also just
 `brew upgrade --cask browbro`. See [docs/UPDATES.md](docs/UPDATES.md) for how releases are
 signed and published.
+
+Updating from 0.1.7 or earlier: BrowBro's bundle ID changed to `cloud.tiagomoraes.browbro`,
+so macOS treats the update as a different app. Your settings come along, and BrowBro asks to
+be your default browser again the first time it opens.
+
+A separate Mac App Store binary (`BrowBroMAS`) is sandboxed and does not include
+Sparkle — the store updates that copy. See [docs/MAS.md](docs/MAS.md).
 
 ## Website
 
@@ -38,7 +52,7 @@ the printed URL.
 
 ## Contributing
 
-Contributions are welcome! Active development happens on the `develop` branch. `main` is
-reserved for tagged releases. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for the branching
-model, naming conventions, and release process, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-before opening an issue or pull request.
+Contributions are welcome! Active development happens on the `develop` branch. `main` holds
+tagged releases and the live website. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for the
+branching model, naming conventions, and release process, and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening an issue or pull request.
