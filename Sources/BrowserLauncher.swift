@@ -105,7 +105,8 @@ enum BrowserLauncher {
             }
         }
         // Scripts cannot pick a Chrome profile or a private window: those use flags.
-        if flags.isEmpty, BrowserScript.family(of: target.bundleID) != nil, let display = active {
+        if flags.isEmpty, let family = BrowserScript.family(of: target.bundleID), let display = active,
+           let pid = NSRunningApplication.runningApplications(withBundleIdentifier: target.bundleID).first?.processIdentifier {
             scriptQueue.async {
                 // macOS asks once per browser; after an answer it does not ask again.
                 let allowed = BrowserScript.mayControl(target.bundleID, ask: true)
@@ -113,8 +114,15 @@ enum BrowserLauncher {
                 let now = allowed
                     ? SpaceWindows.plan(bundleID: target.bundleID, display: displayOnly ? display : nil, prefer: display)
                     : plan
-                let opened = allowed && now != .asIs
-                    && BrowserScript.open(url, in: target.bundleID, match: now.match, display: display)
+                var opened = false
+                if allowed, now != .asIs {
+                    do {
+                        try BrowserScript(processIdentifier: pid, family: family).open(url, match: now.match, display: display)
+                        opened = true
+                    } catch {
+                        launchLog.error("\(target.id, privacy: .public): script failed: \(error.localizedDescription, privacy: .public)")
+                    }
+                }
                 launchLog.log("\(target.id, privacy: .public): Automation \(allowed ? "allowed" : "not allowed", privacy: .public), plan now \(String(describing: now), privacy: .public), script \(opened ? "opened the link" : "not used or failed", privacy: .public)")
                 // Launches run on the main actor.
                 if !opened { DispatchQueue.main.async { fallback(now) } }
@@ -140,7 +148,7 @@ enum BrowserLauncher {
     }
 
     /// Apple Events wait for the browser and the consent prompt: keep them off
-    /// the main thread, one at a time (NSAppleScript is not thread-safe).
+    /// the main thread, one link at a time.
     private static let scriptQueue = DispatchQueue(label: "browbro.browser-script", qos: .userInitiated)
 
     /// The launch argument that opens a new window. Every Private-Window-capable

@@ -74,42 +74,110 @@ expectMatch("match of raiseOrAsIs", .raiseOrAsIs(rect(onB)), rect(onB))
 expectMatch("no match for asIs", .asIs, nil)
 expectMatch("no match for newWindow", .newWindow, nil)
 
-// AppleScript source.
-func expectSource(_ name: String, _ ok: Bool) {
-    print(ok ? "ok  " : "FAIL", name)
+// The window the script uses.
+func expectPick(_ name: String, _ windows: [BrowserScript.Window], _ match: CGRect?, _ want: String?) {
+    let got = BrowserScript.pick(windows, match: match)
+    print(got == want ? "ok  " : "FAIL", name, got == want ? "" : "(got \(got ?? "nil"))")
+    if got != want { failures += 1 }
+}
+let a = CGRect(x: 0, y: 0, width: 1200, height: 800), b = CGRect(x: 100, y: 0, width: 1200, height: 800)
+let normalA = BrowserScript.Window(id: "1", bounds: a, normal: true)
+let incognitoB = BrowserScript.Window(id: "2", bounds: b, normal: false)
+expectPick("the normal window with the bounds", [incognitoB, normalA], a, "1")
+expectPick("an incognito window is never used", [incognitoB, normalA], b, nil)
+expectPick("incognito twin of a normal window: none", [normalA, BrowserScript.Window(id: "3", bounds: a, normal: false)], a, nil)
+expectPick("normal twin on another Space: none", [normalA, BrowserScript.Window(id: "4", bounds: a, normal: true)], a, nil)
+expectPick("no bounds to match: none", [normalA], nil, nil)
+
+// Bounds in Apple Events.
+func expectRect(_ name: String, _ got: CGRect?, _ want: CGRect?) {
+    print(got == want ? "ok  " : "FAIL", name, got == want ? "" : "(got \(got.map { "\($0)" } ?? "nil"))")
+    if got != want { failures += 1 }
+}
+// Chrome 159 replies with a QuickDraw rectangle: top, left, bottom, right.
+var qd: [Int16] = [60, 50, 560, 750]
+let qdrt = NSAppleEventDescriptor(descriptorType: typeQDRectangle, bytes: &qd, length: 8)!
+expectRect("rectangle reply", BrowserScript.rect(qdrt), CGRect(x: 50, y: 60, width: 700, height: 500))
+expectRect("list round trip", BrowserScript.rect(BrowserScript.list(displayA)), displayA)
+expectRect("not bounds", BrowserScript.rect(NSAppleEventDescriptor(string: "x")), nil)
+
+// The events that `open` sends to a fake browser with one normal window, with bounds `a`.
+// `fail` is the step that throws, as a timeout does. With `noReference`, "make" replies with no object.
+// A throw makes the caller open the link again, so `open` may throw only before the link is delivered.
+func code(_ s: String) -> FourCharCode { s.utf8.reduce(0) { $0 << 8 | FourCharCode($1) } }
+func name(_ c: FourCharCode) -> String {
+    String(bytes: (0..<4).map { UInt8(truncatingIfNeeded: c >> (24 - 8 * $0)) }, encoding: .macOSRoman)!
+        .trimmingCharacters(in: .whitespaces)
+}
+func step(_ event: NSAppleEventDescriptor) -> String {
+    switch name(event.eventID) {
+    case "crel": "make " + name(event.paramDescriptor(forKeyword: code("kocl"))!.typeCodeValue)
+    case "getd", "setd": name(event.eventID) + " "
+        + name(event.paramDescriptor(forKeyword: code("----"))!.forKeyword(code("seld"))!.typeCodeValue)
+    case let id: id
+    }
+}
+func reply(_ direct: NSAppleEventDescriptor?) -> NSAppleEventDescriptor {
+    let reply = NSAppleEventDescriptor(eventClass: code("aevt"), eventID: code("ansr"), targetDescriptor: nil,
+                                       returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+    if let direct { reply.setParam(direct, forKeyword: code("----")) }
+    return reply
+}
+func one(_ item: NSAppleEventDescriptor) -> NSAppleEventDescriptor {
+    let list = NSAppleEventDescriptor.list()
+    list.insert(item, at: 0)
+    return list
+}
+func expectSent(_ label: String, _ family: BrowserScript.Family, match: CGRect?, fail: String? = nil,
+                noReference: Bool = false, throws want: Bool, _ steps: [String]) {
+    var script = BrowserScript(processIdentifier: 1, family: family)
+    var sent: [String] = []
+    script.sendEvent = { event in
+        let s = step(event)
+        sent.append(s)
+        if s == fail { throw NSError(domain: NSOSStatusErrorDomain, code: Int(errAETimeout)) }
+        switch s {
+        case "getd ID": return reply(one(NSAppleEventDescriptor(string: "7")))
+        case "getd pbnd": return reply(one(BrowserScript.list(a)))
+        case "getd mode": return reply(one(NSAppleEventDescriptor(string: "normal")))
+        case _ where s.hasPrefix("make") && !noReference: return reply(NSAppleEventDescriptor(string: "new element"))
+        default: return reply(nil)
+        }
+    }
+    var threw = false
+    do { try script.open(URL(string: "https://example.com/")!, match: match, display: displayA) } catch { threw = true }
+    let ok = threw == want && sent == steps
+    print(ok ? "ok  " : "FAIL", label, ok ? "" : "(threw \(threw), sent \(sent))")
     if !ok { failures += 1 }
 }
-let evil = URL(string: "https://example.com/a%22b")!
-// URL never holds a raw quote or backslash; check the literal stays one string.
-let quoted = BrowserScript.source(url: evil, bundleID: "com.brave.Browser",
-                                  family: .chromium, match: nil, display: displayA)
-expectSource("link is one string literal", quoted.contains("{URL:\"https://example.com/a%22b\"}"))
-let matched = BrowserScript.source(url: evil, bundleID: "com.apple.Safari", family: .safari,
-                                   match: rect(here), display: displayA)
-expectSource("match bounds as {left, top, right, bottom}", matched.contains("is {0, 0, 1200, 800}"))
-expectSource("new window fills the display", matched.contains("set bounds of w to {0, 0, 1920, 1080}"))
-expectSource("no match, no matching loop", !quoted.contains("repeat with w"))
-expectSource("Safari makes a document", matched.contains("make new document"))
-
-// Only a failed delivery may return false: the fallback would open the link a second time.
-// True when `line` is inside a `try` block of `source`.
-func guarded(_ source: String, _ line: String) -> Bool {
-    var depth = 0
-    for l in source.split(separator: "\n").map({ $0.trimmingCharacters(in: .whitespaces) }) {
-        if l == "try" { depth += 1 } else if l == "end try" { depth -= 1 } else if l == line { return depth > 0 }
-    }
-    return false
-}
-let chromeMatched = BrowserScript.source(url: evil, bundleID: "com.google.Chrome", family: .chromium,
-                                         match: rect(here), display: displayA)
-for (name, source) in [("Chromium", chromeMatched), ("Safari", matched)] {
-    expectSource("\(name): raise after delivery is guarded", guarded(source, "set index of w to 1"))
-    expectSource("\(name): placement after delivery is guarded", guarded(source, "set bounds of w to {0, 0, 1920, 1080}"))
-    expectSource("\(name): activate is guarded", guarded(source, "activate"))
-}
-expectSource("Chromium: new tab is not guarded", !guarded(chromeMatched, "tell w to make new tab with properties {URL:\"https://example.com/a%22b\"}"))
-expectSource("Chromium: new window URL is not guarded", !guarded(chromeMatched, "set URL of active tab of w to \"https://example.com/a%22b\""))
-expectSource("Safari: new document is not guarded", !guarded(matched, "make new document with properties {URL:\"https://example.com/a%22b\"}"))
+let chromeGet = ["getd ID", "getd pbnd", "getd mode"], safariGet = ["getd ID", "getd pbnd"]
+expectSent("Chromium window: link, raise, activate", .chromium, match: a, throws: false,
+           chromeGet + ["make CrTb", "setd pidx", "actv"])
+expectSent("Chromium window: raise fails after delivery, no throw", .chromium, match: a, fail: "setd pidx",
+           throws: false, chromeGet + ["make CrTb", "setd pidx", "actv"])
+expectSent("Chromium window: activate fails after delivery, no throw", .chromium, match: a, fail: "actv",
+           throws: false, chromeGet + ["make CrTb", "setd pidx", "actv"])
+expectSent("Chromium window: tab made with no reference, no throw", .chromium, match: a, noReference: true,
+           throws: false, chromeGet + ["make CrTb", "setd pidx", "actv"])
+expectSent("Chromium window: new tab fails, throws", .chromium, match: a, fail: "make CrTb",
+           throws: true, chromeGet + ["make CrTb"])
+expectSent("window list fails, throws", .chromium, match: a, fail: "getd ID", throws: true, ["getd ID"])
+expectSent("Chromium new window: link, place, activate", .chromium, match: nil, throws: false,
+           chromeGet + ["make cwin", "setd URL", "setd pbnd", "actv"])
+expectSent("Chromium new window: place fails after delivery, no throw", .chromium, match: nil, fail: "setd pbnd",
+           throws: false, chromeGet + ["make cwin", "setd URL", "setd pbnd", "actv"])
+expectSent("Chromium new window: URL fails, empty window closed, throws", .chromium, match: nil, fail: "setd URL",
+           throws: true, chromeGet + ["make cwin", "setd URL", "clos"])
+expectSent("Chromium new window with no reference: no link, throws", .chromium, match: nil, noReference: true,
+           throws: true, chromeGet + ["make cwin"])
+expectSent("Safari window: select tab fails after delivery, no throw", .safari, match: a, fail: "setd cTab",
+           throws: false, safariGet + ["make bTab", "setd cTab", "setd pidx", "actv"])
+expectSent("Safari window: tab made with no reference, no throw", .safari, match: a, noReference: true,
+           throws: false, safariGet + ["make bTab", "setd pidx", "actv"])
+expectSent("Safari new document: place fails after delivery, no throw", .safari, match: nil, fail: "setd pbnd",
+           throws: false, safariGet + ["make docu", "setd pbnd", "actv"])
+expectSent("Safari new document with no reference, no throw", .safari, match: nil, noReference: true,
+           throws: false, safariGet + ["make docu", "setd pbnd", "actv"])
 
 // Real window list: print, do not assert (the windows on this Mac vary).
 print("live active display frame =", SpaceWindows.activeDisplayFrame().map { "\($0)" } ?? "nil")

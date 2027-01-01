@@ -13,8 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   last-used window is on a hidden desktop, BrowBro uses a browser window you can
   see, or opens a new window (Chromium and Firefox browsers), so macOS does not
   switch desktops. When BrowBro may control the browser (Automation), it opens the
-  link in a specific visible window: a window on the display of the frontmost
-  window comes first, also when the browser would use a window on another display.
+  link in a specific visible, normal (not incognito) window: a window on the display
+  of the frontmost window comes first, also when the browser would use a window on
+  another display.
   BrowBro asks once per browser for Automation, at the first link that needs it.
 - **Only on the current display** (off by default; asks to control your browsers
   only when you turn it on). Limits the search to the display of the frontmost
