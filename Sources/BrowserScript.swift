@@ -60,7 +60,9 @@ enum BrowserScript {
             : "tell w to set current tab to (make new tab with properties {URL:\(link)})"
         let newWindow = family == .chromium
             ? "set w to make new window\n    set URL of active tab of w to \(link)"
-            : "make new document with properties {URL:\(link)}\n    set w to front window"
+            : "make new document with properties {URL:\(link)}"
+        // After the link is in a tab, an error must not reach `open`: its
+        // fallback would open the link a second time.
         return """
             tell application id "\(bundleID)"
               set matches to {}
@@ -68,12 +70,18 @@ enum BrowserScript {
               if (count of matches) is 1 then
                 set w to item 1 of matches
                 \(useWindow)
-                set index of w to 1
+                try
+                  set index of w to 1
+                end try
               else
                 \(newWindow)
-                set bounds of w to \(list(display))
+                try
+                  \(family == .safari ? "set w to front window\n      " : "")set bounds of w to \(list(display))
+                end try
               end if
-              activate
+              try
+                activate
+              end try
             end tell
             """
     }

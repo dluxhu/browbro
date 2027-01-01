@@ -91,6 +91,26 @@ expectSource("new window fills the display", matched.contains("set bounds of w t
 expectSource("no match, no matching loop", !quoted.contains("repeat with w"))
 expectSource("Safari makes a document", matched.contains("make new document"))
 
+// Only a failed delivery may return false: the fallback would open the link a second time.
+// True when `line` is inside a `try` block of `source`.
+func guarded(_ source: String, _ line: String) -> Bool {
+    var depth = 0
+    for l in source.split(separator: "\n").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+        if l == "try" { depth += 1 } else if l == "end try" { depth -= 1 } else if l == line { return depth > 0 }
+    }
+    return false
+}
+let chromeMatched = BrowserScript.source(url: evil, bundleID: "com.google.Chrome", family: .chromium,
+                                         match: rect(here), display: displayA)
+for (name, source) in [("Chromium", chromeMatched), ("Safari", matched)] {
+    expectSource("\(name): raise after delivery is guarded", guarded(source, "set index of w to 1"))
+    expectSource("\(name): placement after delivery is guarded", guarded(source, "set bounds of w to {0, 0, 1920, 1080}"))
+    expectSource("\(name): activate is guarded", guarded(source, "activate"))
+}
+expectSource("Chromium: new tab is not guarded", !guarded(chromeMatched, "tell w to make new tab with properties {URL:\"https://example.com/a%22b\"}"))
+expectSource("Chromium: new window URL is not guarded", !guarded(chromeMatched, "set URL of active tab of w to \"https://example.com/a%22b\""))
+expectSource("Safari: new document is not guarded", !guarded(matched, "make new document with properties {URL:\"https://example.com/a%22b\"}"))
+
 // Real window list: print, do not assert (the windows on this Mac vary).
 print("live active display frame =", SpaceWindows.activeDisplayFrame().map { "\($0)" } ?? "nil")
 for id in ["com.google.Chrome", "com.brave.Browser", "com.apple.Safari", "org.mozilla.firefox"] {
